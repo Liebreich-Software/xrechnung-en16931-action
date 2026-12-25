@@ -30,6 +30,14 @@ inputs:
     description: "Optional output path for machine-readable JSON validation report. Set empty to disable."
     required: false
     default: "xrechnung-en16931-report.json"
+  comment-on-pr:
+    description: "Post/update a sticky Pull Request comment with an EN 16931 compliance status badge and findings table ('true' or 'false')."
+    required: false
+    default: "false"
+  github-token:
+    description: "GitHub token used only when comment-on-pr is 'true' (defaults to github.token)."
+    required: false
+    default: "${{ github.token }}"
 
 outputs:
   valid:
@@ -66,3 +74,12 @@ runs:
         INPUT_REPORT_PATH: ${{ inputs.report-path }}
       run: |
         python3 "${{ github.action_path }}/validate_xrechnung.py"
+    - name: Post Sticky PR Compliance Badge Comment
+      if: always() && inputs.comment-on-pr == 'true'
+      shell: bash
+      env:
+        INPUT_COMMENT_ON_PR: ${{ inputs.comment-on-pr }}
+        INPUT_REPORT_PATH: ${{ inputs.report-path }}
+        INPUT_GITHUB_TOKEN: ${{ inputs.github-token }}
+      run: |
+        python3 "${{ github.action_path }}/post_pr_comment.py"

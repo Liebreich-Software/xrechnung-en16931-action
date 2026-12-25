@@ -1,10 +1,10 @@
 # XRechnung & EN 16931 E-Invoice Validator (GitHub Action)
 
-Zero-egress CI/CD validation gate for **XRechnung 3.0.2** (UBL 2.1 & UN/CEFACT CII), **ZUGFeRD 2.3 / Factur-X PDFs**, and **EU EN 16931** electronic invoices.
+Zero-egress CI/CD validation gate for **XRechnung 3.0.2** (UBL 2.1 & UN/CEFACT CII), **ZUGFeRD 2.3 / Factur-X PDFs**, and **EU EN 16931** electronic invoices — built for the **`01.01.2027` German B2B E-Rechnung Mandate**.
 
-- **100% Local & Zero-Egress (GDPR / GoBD-safe):** Pure Python 3 standard-library engine — zero JVM startup, zero `pip install`, zero external HTTP calls. No customer invoice data ever leaves your GitHub Actions runner.
-- **Ready for the `01.01.2027` German B2B E-Rechnung Mandate:** Starting January 1, 2027, German businesses with > 800,000 EUR prior-year revenue must issue structured EN 16931 e-invoices (XRechnung / ZUGFeRD) for domestic B2B transactions. Catch `BR-DE-*` and `BR-CO-*` export bugs in CI before DATEV, Lexware, sevDesk, or public-sector portals reject your invoices.
-- **Native GitHub DX:** Inline PR `::error` / `::warning` annotations, **SARIF 2.1.0** output for GitHub Code Scanning, JSON artifact output, and a Markdown Job Summary.
+- **100% Local & Zero-Egress (GDPR / GoBD-safe):** Pure Python 3 standard-library engine — zero JVM startup, zero `pip install`, zero external HTTP calls during validation. No customer invoice data ever leaves your GitHub Actions runner.
+- **Sticky PR Compliance Badge (`comment-on-pr: true`):** Automatically posts/updates one clean Pull Request comment with a PASS/FAIL compliance badge, clickable `BR-DE-*`/`BR-CO-*` rule table, and exact remediation tips.
+- **Native GitHub DX:** Inline PR `::error` / `::warning` annotations, **SARIF 2.1.0** for GitHub Code Scanning, JSON artifact output, and a Markdown Job Summary.
 
 ---
 
@@ -18,6 +18,11 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+  pull-requests: write # only needed if comment-on-pr: true
+  security-events: write # only needed for SARIF Code Scanning upload
+
 jobs:
   validate-invoices:
     runs-on: ubuntu-latest
@@ -25,11 +30,12 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Validate XRechnung 3.0 & ZUGFeRD PDFs
-        uses: liebreich-software/xrechnung-en16931-action@v1
+        uses: Liebreich-Software/xrechnung-en16931-action@v1
         with:
           files: "invoices/**/*.xml,invoices/**/*.pdf"
           profile: "auto" # auto | xrechnung-3.0 | en16931
           fail-on-error: "true"
+          comment-on-pr: "true"
           sarif-path: "xrechnung-en16931-report.sarif"
           report-path: "xrechnung-en16931-report.json"
 
@@ -42,47 +48,57 @@ jobs:
 
 ---
 
-## Deterministic Rule Coverage
+## Run Locally Without CI (100% Zero-Egress CLI & Browser Tools)
 
-| Rule Group | Business Terms | Checks Executed Offline |
+```bash
+# Node.js 18+ (zero dependencies, 100% local offline check)
+npx -y liebreich-mcp-compliance xrechnung-local ./invoice.xml
+npx -y liebreich-mcp-compliance xrechnung-local ./zugferd-invoice.pdf
+
+# Python 3.9+ (zero dependencies, 100% local offline check)
+pip install liebreich
+liebreich xrechnung-local ./invoice.xml
+```
+
+- **Free Browser Validator (RAM-only, 0 storage):** [liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/)
+- **100% Browser-Local Offline Validator (0 bytes uploaded):** [liebreichsoftware.com/tools/de/xrechnung-zugferd-validator/](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-validator/)
+- **German Error Code Reference (`BR-DE-*`, `BR-CO-*`):** [liebreichsoftware.com/tools/de/xrechnung-fehler/](https://liebreichsoftware.com/tools/de/xrechnung-fehler/)
+
+---
+
+## Rules Checked (EN 16931 + XRechnung 3.0.2 KoSIT)
+
+| Rule / Category | Business Term | What It Catches |
 |---|---|---|
-| **XML Security & Syntax** | `XML`, `ROOT` | Rejects `<!DOCTYPE>` / `<!ENTITY>` (XXE guard), verifies well-formed UBL 2.1 (`Invoice`/`CreditNote`), UN/CEFACT CII (`CrossIndustryInvoice`), or embedded PDF/A-3 XML stream (`ZUGFeRD` / `Factur-X`) |
-| **Core EN 16931 Header** | `BT-1`, `BT-2`, `BT-3`, `BT-5`, `BT-24` | `BR-01`..`BR-05` — CustomizationID, invoice number, valid ISO date, TypeCode, ISO 4217 currency |
-| **Seller & Buyer Parties** | `BT-27`, `BT-31`/`32`, `BT-40`, `BT-44`, `BT-55` | `BR-06`, `BR-07`, `BR-09`, `BR-11`, `BR-S-02` — legal names, ISO country codes, VAT / tax registration |
-| **XRechnung 3.0 (`BR-DE`)** | `BG-6`, `BG-16`, `BT-10`, `BT-37`/`38`, `BT-41`..`43`, `BT-52`/`53`, `BT-81`, `BT-84` | `BR-DE-1`, `BR-DE-2`..`BR-DE-9`, `BR-DE-15` (**full ISO 7064 Mod 97-10 Leitweg-ID checksum**), `BR-DE-17` (allowed TypeCodes), `BR-DE-21` (3.0 URN), `BR-DE-23-a` (**ISO 13616 Mod-97 IBAN checksum**) |
-| **Exact Cent Arithmetic (`BR-CO` / `BR-S`)** | `BT-106`..`BT-117`, `BG-23`, `BG-25` | Exact `Decimal` verification of `BR-12`..`BR-16`, `BR-CO-10` (line sum), `BR-CO-11`/`12` (allowances/charges), `BR-CO-13` (tax-exclusive total), `BR-CO-14` & `BR-S-08`/`09` (VAT breakdown), `BR-CO-15` (gross total), `BR-CO-16` (amount due) |
-
-> **Scope Note:** This fast pre-flight CI gate catches the highest-frequency KoSIT / Peppol / DATEV rejection causes deterministically in milliseconds. Keep official KoSIT Schematron validation as your final regulatory sign-off where legally mandated.
+| `XML-XXE-GUARD` | Security | Blocks `<!DOCTYPE>` / `<!ENTITY>` XXE injection payloads |
+| `BR-DE-15` / `BR-DE-15-CHECKSUM` | `BT-10` | Missing BuyerReference or invalid Leitweg-ID Mod-97 check digit |
+| `BR-DE-1` / `BR-DE-2` | `BT-31`, `BT-41..43` | Missing seller payment instructions or seller contact name/phone/email |
+| `BR-DE-17` / `BR-DE-21` | `BT-3`, `BT-24` | Unsupported XRechnung 3.0.2 invoice type code or CustomizationID |
+| `BR-CO-10`, `BR-CO-13`, `BR-CO-15` | `BT-106..115` | Exact decimal line sums, tax exclusive, tax inclusive & payable mismatches |
+| `IBAN-MOD97` | `BT-84` | ISO 13616 Mod-97 IBAN checksum errors |
+| `ZUGFERD-PDF` | PDF/A-3 | Extracts & validates embedded FlateDecode CII/UBL XML from hybrid PDFs |
 
 ---
 
 ## Inputs & Outputs
 
-### Inputs
-
 | Input | Default | Description |
 |---|---|---|
-| `files` | `**/*.xml` | Comma- or newline-separated glob patterns (`.xml` and ZUGFeRD/Factur-X `.pdf`) |
-| `profile` | `auto` | `auto` (detects XRechnung from `BT-24`), `xrechnung-3.0`, or `en16931` |
-| `fail-on-error` | `true` | Fail CI step on any `ERROR` finding |
-| `fail-on-warning` | `false` | Fail CI step on any `WARNING` finding |
-| `sarif-path` | `xrechnung-en16931-report.sarif` | Output path for SARIF 2.1.0 report (empty string disables) |
-| `report-path` | `xrechnung-en16931-report.json` | Output path for JSON validation report (empty string disables) |
-
-### Outputs
-
-`valid`, `files-checked`, `error-count`, `warning-count`, `report-path`, `sarif-path`.
+| `files` | `**/*.xml` | Comma/newline-separated glob patterns (`.xml` and ZUGFeRD/Factur-X `.pdf`) |
+| `profile` | `auto` | `auto` (detects XRechnung 3.0 vs EN 16931), `xrechnung-3.0`, or `en16931` |
+| `fail-on-error` | `true` | Fail step when any `ERROR` rule triggers |
+| `fail-on-warning` | `false` | Also fail step when `WARNING` rules trigger |
+| `comment-on-pr` | `false` | Post/update sticky PR comment with compliance badge & rule table |
+| `github-token` | `${{ github.token }}` | Token used only when `comment-on-pr: true` |
+| `sarif-path` | `xrechnung-en16931-report.sarif` | Output path for SARIF 2.1.0 report |
+| `report-path` | `xrechnung-en16931-report.json` | Output path for JSON report |
 
 ---
 
-## Browser Validator & 48h ERP Export Fix Pack (DE / EN)
+## Rejected E-Invoice Before `01.01.2027`? (Self-Serve 48h Export Fix)
 
-- **Free Zero-Egress Browser Validator (100% client-side, zero upload):**
-  [https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/)
-- **Stuck on a broken ERP / SAP / DATEV / Lexware XML export before `01.01.2027`?**
-  **48h XRechnung / ZUGFeRD Export Error Diagnosis & Fix Pack (`erechnung-fix-390`) — 390 € Endpreis gemäß § 19 UStG (€390 final price, VAT-exempt small business under § 19 UStG):** root-cause diagnosis & validated XML correction for 1 anonymized sample invoice in 48 hours (100% credited toward full ERP rescue).
-  Order directly via Stripe or B2B invoice: [https://liebreichsoftware.com/tools/de/audit-beauftragen/?paket=erechnung-fix-390](https://liebreichsoftware.com/tools/de/audit-beauftragen/?paket=erechnung-fix-390)
+If DATEV, Lexware, sevDesk, Peppol, or public-sector portals reject your ERP export:
+- **48h Sample Invoice Diagnosis & Corrected XML + KoSIT Report:** **€390 fixed final price** (final price per § 19 UStG, no VAT charged; 100% credited toward full ERP source-code rescue) -> [Order Self-Serve 48h Fix Pack](https://liebreichsoftware.com/de/fixpaket-48h.html?paket=erechnung-fix-390#rechnungskauf-anfrage)
+- **IDE Plugins (IntelliJ / WebStorm / Rider / PhpStorm):** [5 Live JetBrains Marketplace Plugins](https://liebreichsoftware.com/apps/#jetbrains-marketplace) · [19 Live Atlassian Forge Cloud Apps](https://liebreichsoftware.com/apps/)
 
-## License
-
-MIT — Copyright (c) 2026 Liebreich Software.
+*Technical EN 16931 validation only — not legal or tax advice.*

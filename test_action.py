@@ -150,3 +150,55 @@ class TestXRechnungValidator(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestStickyPrComment(unittest.TestCase):
+    def test_pr_comment_pass_and_fail_badge_and_compliance(self) -> None:
+        import post_pr_comment as pc
+
+        fail_report = {
+            "valid": False,
+            "filesChecked": 1,
+            "errorCount": 2,
+            "warningCount": 1,
+            "profile": "xrechnung-3.0",
+            "files": [
+                {
+                    "file": "invoices/bad|pipe<script>.xml",
+                    "findings": [
+                        {"severity": "ERROR", "rule_id": "BR-DE-15-CHECKSUM", "bt": "BT-10", "message": "Bad Leitweg-ID"},
+                        {"severity": "ERROR", "rule_id": "BR-CO-15", "bt": "BT-112", "message": "Tax inclusive mismatch"},
+                    ],
+                }
+            ],
+        }
+        md_fail = pc.render_pr_comment(fail_report)
+        self.assertIn(pc.STICKY_MARKER, md_fail)
+        self.assertIn("FAIL_(2_errors)", md_fail)
+        self.assertIn("BR-DE-15-CHECKSUM", md_fail)
+        self.assertIn("erechnung-fix-390", md_fail)
+        self.assertIn("§ 19 UStG", md_fail)
+        self.assertNotIn("<script>", md_fail)
+        self.assertEqual(len(re.findall(r"zzgl|\bnetto\b|311/5001/8075", md_fail, re.I)), 0)
+
+        pass_report = {"valid": True, "filesChecked": 2, "errorCount": 0, "warningCount": 0, "profile": "auto", "files": []}
+        md_pass = pc.render_pr_comment(pass_report)
+        self.assertIn("PASS-16a34a", md_pass)
+        self.assertNotIn("erechnung-fix-390", md_pass)
+
+    def test_pr_comment_disabled_by_default_zero_egress(self) -> None:
+        import post_pr_comment as pc
+
+        old = os.environ.get("INPUT_COMMENT_ON_PR")
+        try:
+            os.environ["INPUT_COMMENT_ON_PR"] = "false"
+            self.assertEqual(pc.main(), 0)
+        finally:
+            if old is None:
+                os.environ.pop("INPUT_COMMENT_ON_PR", None)
+            else:
+                os.environ["INPUT_COMMENT_ON_PR"] = old
+
+    def test_post_pr_comment_no_forbidden_terms(self) -> None:
+        txt = (ROOT / "post_pr_comment.py").read_text(encoding="utf-8")
+        self.assertEqual(len(re.findall(r"zzgl|\bnetto\b|311/5001/8075|31150018075", txt, re.I)), 0)
