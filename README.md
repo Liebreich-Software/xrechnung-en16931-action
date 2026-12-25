@@ -60,7 +60,7 @@ pip install liebreich
 liebreich xrechnung-local ./invoice.xml
 ```
 
-- **Free Browser Validator (RAM-only, 0 storage):** [liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/)
+- **Free Online Web Validator (German Server-RAM, 0 disk storage):** [liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/)
 - **100% Browser-Local Offline Validator (0 bytes uploaded):** [liebreichsoftware.com/tools/de/xrechnung-zugferd-validator/](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-validator/)
 - **German Error Code Reference (`BR-DE-*`, `BR-CO-*`):** [liebreichsoftware.com/tools/de/xrechnung-fehler/](https://liebreichsoftware.com/tools/de/xrechnung-fehler/)
 
