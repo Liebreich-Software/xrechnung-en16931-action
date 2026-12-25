@@ -92,6 +92,35 @@ liebreich xrechnung-local ./invoice.xml
 | `github-token` | `${{ github.token }}` | Token used only when `comment-on-pr: true` |
 | `sarif-path` | `xrechnung-en16931-report.sarif` | Output path for SARIF 2.1.0 report |
 | `report-path` | `xrechnung-en16931-report.json` | Output path for JSON report |
+| `release-gate-api-key` | `""` | Optional Liebreich Release Gate API key (`lrg_live_...`); leave empty for **0 network calls** |
+| `gate-project` | `""` | Optional Release Gate project UUIDv4 (auto-resolved from key policy if omitted) |
+| `gate-endpoint` | `https://liebreichsoftware.com/api/v1/gate/runs` | Pinned HTTPS endpoint (non-pinned URLs are rejected before any request) |
+| `fail-on-regression` | `true` | Fail step (`exit 1`) when Release Gate detects new error codes versus the green baseline |
+| `gate-error-mode` | `open` | Behavior on transient Release Gate outage (`open` = warn & continue, `closed` = fail `exit 2`) |
+| `gate-timeout-sec` | `10` | HTTP timeout in seconds (`1–30`) for Release Gate reporting |
+
+---
+
+## Optional: 60-Second Upgrade to Liebreich E-Rechnung Release Gate (Zero-PII History & Regression Diffs)
+
+Validation always stays **100% local on your runner**. When `release-gate-api-key` is empty (the default), the Action makes **zero network calls**.
+
+When you want baseline regression blocking (`+2 neue Fehlercodes: BR-CO-10, BR-DE-15`), monthly audit logs, and status badges across ERP releases, add one secret (`LIEBREICH_GATE_KEY`) and two lines:
+
+```yaml
+      - name: Validate XRechnung 3.0 & Track Release Regressions
+        uses: Liebreich-Software/xrechnung-en16931-action@v1
+        with:
+          files: "invoices/**/*.xml,invoices/**/*.pdf"
+          release-gate-api-key: ${{ secrets.LIEBREICH_GATE_KEY }}
+          gate-project: ${{ vars.LIEBREICH_GATE_PROJECT }} # optional
+          fail-on-regression: "true"
+          gate-error-mode: "open" # or "closed" for strict release branches
+```
+
+- **Strict Zero-PII Guarantee:** Only a sanitized `<= 16 KiB` ASCII JSON status payload leaves the runner (`commit_sha_short`, `passed_count`, `failed_count`, allowlisted rule codes like `BR-CO-10`). **Zero XMLs, zero IBANs, zero VAT IDs, zero customer filenames** are ever transmitted.
+- **Fork-PR Safe & Endpoint-Pinned:** External fork PRs automatically run in local-only Free Mode; redirects and non-pinned endpoints are blocked client-side.
+- **Transparent Final Prices (§ 19 UStG, no VAT charged):** Starter **99 €/mo** · Team **199 €/mo** -> [liebreichsoftware.com/de/e-rechnung-release-gate/](https://liebreichsoftware.com/de/e-rechnung-release-gate/)
 
 ---
 

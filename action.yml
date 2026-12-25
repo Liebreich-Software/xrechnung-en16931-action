@@ -38,6 +38,38 @@ inputs:
     description: "GitHub token used only when comment-on-pr is 'true' (defaults to github.token)."
     required: false
     default: "${{ github.token }}"
+  release-gate-api-key:
+    description: "Optional Liebreich Release Gate API key (lrg_live_...). Leave empty for 100% local offline validation with zero network calls."
+    required: false
+    default: ""
+  gate-api-key:
+    description: "Optional alias for release-gate-api-key. Leave empty for 100% local offline validation."
+    required: false
+    default: ""
+  gate-project:
+    description: "Optional Release Gate project UUIDv4 (auto-resolved from API key policy if omitted)."
+    required: false
+    default: ""
+  gate-endpoint:
+    description: "Pinned HTTPS endpoint for sanitized Zero-PII Release Gate status reports."
+    required: false
+    default: "https://liebreichsoftware.com/api/v1/gate/runs"
+  fail-on-regression:
+    description: "Fail the workflow step when the Release Gate detects new error codes compared to the green baseline ('true' or 'false')."
+    required: false
+    default: "true"
+  gate-timeout-sec:
+    description: "Maximum timeout in seconds (1-30) for the Release Gate status report request."
+    required: false
+    default: "10"
+  gate-error-mode:
+    description: "Behavior when Release Gate reporting is temporarily unavailable ('open' or 'closed'). Defaults to 'open' so transient outages do not break builds."
+    required: false
+    default: "open"
+  gate-rule-version:
+    description: "Optional Release Gate rule catalog version ID (e.g. rv_1; auto-synced from policy if omitted)."
+    required: false
+    default: ""
 
 outputs:
   valid:
@@ -58,6 +90,21 @@ outputs:
   sarif-path:
     description: "Filesystem path of the generated SARIF 2.1.0 report."
     value: ${{ steps.validate.outputs.sarif_path }}
+  gate-reported:
+    description: "Whether the sanitized Zero-PII status report was accepted by Release Gate ('true' or 'false')."
+    value: ${{ steps.gate.outputs.gate_reported }}
+  gate-regression:
+    description: "Whether Release Gate detected a regression versus the green baseline ('true' or 'false')."
+    value: ${{ steps.gate.outputs.gate_regression }}
+  gate-run-id:
+    description: "Unique UUIDv4 run ID of the accepted Release Gate status report."
+    value: ${{ steps.gate.outputs.gate_run_id }}
+  gate-rule-changed:
+    description: "Whether the active validation rule catalog changed since the baseline ('true' or 'false')."
+    value: ${{ steps.gate.outputs.gate_rule_changed }}
+  gate-new-error-codes:
+    description: "Comma-separated list of newly introduced error codes versus the green baseline."
+    value: ${{ steps.gate.outputs.gate_new_error_codes }}
 
 runs:
   using: "composite"
@@ -74,6 +121,23 @@ runs:
         INPUT_REPORT_PATH: ${{ inputs.report-path }}
       run: |
         python3 "${{ github.action_path }}/validate_xrechnung.py"
+    - name: Report Sanitized Zero-PII Status to Liebreich Release Gate (Optional)
+      id: gate
+      if: always()
+      shell: bash
+      env:
+        INPUT_RELEASE_GATE_API_KEY: ${{ inputs.release-gate-api-key }}
+        INPUT_GATE_API_KEY: ${{ inputs.gate-api-key }}
+        INPUT_GATE_PROJECT: ${{ inputs.gate-project }}
+        INPUT_GATE_ENDPOINT: ${{ inputs.gate-endpoint }}
+        INPUT_FAIL_ON_REGRESSION: ${{ inputs.fail-on-regression }}
+        INPUT_GATE_TIMEOUT_SEC: ${{ inputs.gate-timeout-sec }}
+        INPUT_GATE_ERROR_MODE: ${{ inputs.gate-error-mode }}
+        INPUT_GATE_RULE_VERSION: ${{ inputs.gate-rule-version }}
+        INPUT_REPORT_PATH: ${{ inputs.report-path }}
+        INPUT_LOCAL_OUTCOME: ${{ steps.validate.outcome }}
+      run: |
+        python3 "${{ github.action_path }}/report_release_gate.py"
     - name: Post Sticky PR Compliance Badge Comment
       if: always() && inputs.comment-on-pr == 'true'
       shell: bash

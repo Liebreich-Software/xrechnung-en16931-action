@@ -151,7 +151,7 @@ class TestXRechnungValidator(unittest.TestCase):
                 tmp_dir.rmdir()
 
     def test_compliance_no_zzgl_no_netto_no_stnr_leak(self) -> None:
-        for rel in ["README.md", "action.yml", "validate_xrechnung.py", "post_pr_comment.py"]:
+        for rel in ["README.md", "action.yml", "validate_xrechnung.py", "post_pr_comment.py", "report_release_gate.py"]:
             txt = (ROOT / rel).read_text(encoding="utf-8")
             self.assertEqual(len(re.findall(r"zzgl", txt, re.I)), 0, f"zzgl found in {rel}")
             self.assertEqual(len(re.findall(r"\bnetto\b", txt, re.I)), 0, f"netto found in {rel}")
