@@ -95,10 +95,18 @@ liebreich xrechnung-local ./invoice.xml
 
 ---
 
-## Rejected E-Invoice Before `01.01.2027`? (Self-Serve 48h Export Fix)
+## Official KoSIT `XRechnung 3.0.2` Report (`19 €`) & 48h Export Fix
 
-If DATEV, Lexware, sevDesk, Peppol, or public-sector portals reject your ERP export:
-- **48h Sample Invoice Diagnosis & Corrected XML + KoSIT Report:** **€390 fixed final price** (final price per § 19 UStG, no VAT charged; 100% credited toward full ERP source-code rescue) -> [Order Self-Serve 48h Fix Pack](https://liebreichsoftware.com/de/fixpaket-48h.html?paket=erechnung-fix-390#rechnungskauf-anfrage)
-- **IDE Plugins (IntelliJ / WebStorm / Rider / PhpStorm):** [5 Live JetBrains Marketplace Plugins](https://liebreichsoftware.com/apps/#jetbrains-marketplace) · [19 Live Atlassian Forge Cloud Apps](https://liebreichsoftware.com/apps/)
+Need formal proof for your tax advisor (Steuerberater), DATEV, auditor, or B2B/B2G customer — or fixing a rejected ERP export ahead of `01.01.2027`?
+- **Official KoSIT `XRechnung 3.0.2` Validation Report (3 Runs · RAM-Only · Zero-Storage · Ed25519 Seal):** **19 € final price** (§ 19 UStG, no VAT charged) — printable HTML/PDF + raw KoSIT v1.6.3 XML report -> [Online Validator & 19 € KoSIT Report](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/) ([Direct Checkout](https://liebreichsoftware.com/tools/de/audit-beauftragen/?paket=kosit-pruefbericht-19))
+- **48h Sample Invoice Diagnosis & Corrected XML + KoSIT Report:** **390 € fixed final price** (§ 19 UStG, no VAT charged; 100% credited toward full ERP rescue) -> [Order Self-Serve 48h Fix Pack](https://liebreichsoftware.com/de/fixpaket-48h.html?paket=erechnung-fix-390#rechnungskauf-anfrage)
+
+## Official KoSIT XRechnung 3.0.2 Report, JetBrains IDEs & Atlassian Cloud
+
+- **Free Online XRechnung & ZUGFeRD Validator + Official KoSIT `XRechnung 3.0.2` Report (3 Runs · RAM-Only · Ed25519 Seal):** Validate XML/PDF directly in RAM or generate an official KoSIT v1.6.3 validation report (**19 € final price per § 19 UStG, no VAT charged**, zero storage, 100% credited toward the 390 € 48h fix if `REJECTED`) -> [liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/) ([Direct 19 € Report Checkout](https://liebreichsoftware.com/tools/de/audit-beauftragen/?paket=kosit-pruefbericht-19))
+- **JetBrains Marketplace IDE Plugins (5 Live · 100% Offline, Zero Egress — IntelliJ / PhpStorm / WebStorm / Rider / PyCharm):**
+  - [XRechnung 3.0 & ZUGFeRD Validator Lite (FREE · #37588)](https://plugins.jetbrains.com/plugin/37588-xrechnung-3-0--zugferd-validator-lite) · [XRechnung 3.0 Pro (#37131)](https://plugins.jetbrains.com/plugin/37131-xrechnung-3-0--zugferd-en-16931-live-validator) · [ZeroLeak Secret & PII Guard (#37129)](https://plugins.jetbrains.com/plugin/37129-zeroleak-secret--pii-guard) · [BFSG & WCAG 2.2 AA Live Guard (#37130)](https://plugins.jetbrains.com/plugin/37130-bfsg--wcag-2-2-aa-live-guard) · [NIS2 & DORA Live Guard (#37721)](https://plugins.jetbrains.com/plugin/37721-nis2--dora-live-compliance-guard) · [All IDE Plugins](https://liebreichsoftware.com/apps/#jetbrains-marketplace)
+- **Atlassian `Runs on Atlassian` Suite — Connect EOS `31.01.2027` Ready (`19/19` Live Zero-Egress Forge Apps):**
+  - [Atlassian Connect EOS (`31.01.2027`) Migration Hub](https://liebreichsoftware.com/atlassian-connect-eos-migration/) · [20% DACH Atlassian Solution Partner Hub (Free 1–10u Sandbox)](https://liebreichsoftware.com/de/partner/atlassian/) · [Zero-Egress Trust Center](https://liebreichsoftware.com/trust/) · [DORA Resilience Copilot](https://liebreichsoftware.com/apps/dora-resilience/)
 
 *Technical EN 16931 validation only — not legal or tax advice.*
