@@ -14,9 +14,16 @@ from typing import Any
 
 STICKY_MARKER = "<!-- liebreich-xrechnung-en16931-gate -->"
 VALIDATOR_URL = "https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/"
+KOSIT_REPORT_URL = "https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/#kosit-pro-panel"
 RULE_DOCS_URL = "https://liebreichsoftware.com/tools/de/xrechnung-fehler/"
-FIX_PACK_URL = "https://liebreichsoftware.com/de/fixpaket-48h.html?paket=erechnung-fix-390#rechnungskauf-anfrage"
+FIX_PACK_URL = "https://liebreichsoftware.com/de/e-rechnung-48h-fix/"
 ACTION_URL = "https://github.com/Liebreich-Software/xrechnung-en16931-action"
+
+try:
+    from validate_xrechnung import resolve_rule_doc_url  # type: ignore
+except ImportError:
+    def resolve_rule_doc_url(rule_id: str, context: str = "") -> str:
+        return RULE_DOCS_URL
 
 
 def _esc_md(text: Any, max_len: int = 120) -> str:
@@ -50,24 +57,25 @@ def render_pr_comment(report: dict[str, Any]) -> str:
         "",
     ]
 
-    all_rows: list[tuple[str, str, str, str, str]] = []
-    for fobj in report.get("files") or []:
+    all_rows: list[tuple[str, str, str, str, str, str]] = []
+    for fobj in report.get("files") or report.get("results") or []:
         fname = _esc_md(fobj.get("file", "invoice"), 60)
         for fd in fobj.get("findings") or []:
             sev = _esc_md(fd.get("severity", "ERROR"), 12)
             rid = _esc_md(fd.get("rule_id", "RULE"), 32)
             bt = _esc_md(fd.get("bt", "—"), 24)
             msg = _esc_md(fd.get("message") or fd.get("title") or "", 110)
-            all_rows.append((fname, sev, rid, bt, msg))
+            doc_url = str(fd.get("doc_url") or resolve_rule_doc_url(rid, f"{bt} {msg}"))
+            all_rows.append((fname, sev, rid, bt, msg, doc_url))
 
     if all_rows:
         lines.extend([
             "| File | Severity | Rule | BT | Finding |",
             "|---|---|---|---|---|",
         ])
-        for fname, sev, rid, bt, msg in all_rows[:25]:
+        for fname, sev, rid, bt, msg, doc_url in all_rows[:25]:
             icon = "🔴" if sev == "ERROR" else "🟡"
-            lines.append(f"| `{fname}` | {icon} {sev} | [`{rid}`]({RULE_DOCS_URL}) | `{bt}` | {msg} |")
+            lines.append(f"| `{fname}` | {icon} {sev} | [`{rid}`]({doc_url}) | `{bt}` | {msg} |")
         if len(all_rows) > 25:
             lines.append(f"\n*Showing first 25 of {len(all_rows)} findings. Full list in SARIF / JSON artifact.*")
         lines.append("")
@@ -75,9 +83,9 @@ def render_pr_comment(report: dict[str, Any]) -> str:
     if not valid:
         lines.extend([
             "**Ready for the `01.01.2027` German B2B E-Rechnung Mandate?**",
-            f"- Free online inspector (0 storage) & rule guide: [liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/]({VALIDATOR_URL}) · [Error Codes]({RULE_DOCS_URL})",
+            f"- Free online inspector (0 storage) & KoSIT Validator Report (XRechnung 3.0.2, €19 final § 19 UStG): [liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/]({KOSIT_REPORT_URL}) · [Error Codes]({RULE_DOCS_URL})",
             f"- Local offline CLI (zero-egress): `npx -y liebreich-mcp-compliance xrechnung-local <invoice.xml|pdf>`",
-            f"- Need a rejected ERP export fixed in 48h? [48h Sample Invoice Diagnosis & KoSIT Fix Pack — €390 final price (§ 19 UStG, no VAT charged)]({FIX_PACK_URL})",
+            f"- Need a rejected ERP export fixed in 48h? [48h Sample Invoice Diagnosis & Fix Pack — €390 final price (§ 19 UStG, no VAT charged)]({FIX_PACK_URL})",
             "",
         ])
     else:

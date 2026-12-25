@@ -124,11 +124,21 @@ class TestXRechnungValidator(unittest.TestCase):
             sarif = json.loads(rep_sarif.read_text(encoding="utf-8"))
             self.assertEqual(sarif["version"], "2.1.0")
             self.assertGreaterEqual(len(sarif["runs"][0]["results"]), 6)
+            rules_by_id = {r["id"]: r for r in sarif["runs"][0]["tool"]["driver"]["rules"]}
+            self.assertEqual(
+                rules_by_id["BR-DE-15-CHECKSUM"]["helpUri"],
+                "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-15-leitweg-id/",
+            )
+            self.assertEqual(
+                rules_by_id["BR-CO-10"]["helpUri"],
+                "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-10-summenfehler/",
+            )
 
             summary = gh_sum.read_text(encoding="utf-8")
             self.assertIn("FAIL", summary)
-            self.assertIn("https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/", summary)
-            self.assertIn("erechnung-fix-390", summary)
+            self.assertIn("https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/#kosit-pro-panel", summary)
+            self.assertIn("https://liebreichsoftware.com/de/e-rechnung-48h-fix/", summary)
+            self.assertIn("https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-15-leitweg-id/", summary)
             self.assertIn("§ 19 UStG", summary)
 
             outputs = gh_out.read_text(encoding="utf-8")
@@ -141,11 +151,26 @@ class TestXRechnungValidator(unittest.TestCase):
                 tmp_dir.rmdir()
 
     def test_compliance_no_zzgl_no_netto_no_stnr_leak(self) -> None:
-        for rel in ["README.md", "action.yml", "validate_xrechnung.py"]:
+        for rel in ["README.md", "action.yml", "validate_xrechnung.py", "post_pr_comment.py"]:
             txt = (ROOT / rel).read_text(encoding="utf-8")
             self.assertEqual(len(re.findall(r"zzgl", txt, re.I)), 0, f"zzgl found in {rel}")
             self.assertEqual(len(re.findall(r"\bnetto\b", txt, re.I)), 0, f"netto found in {rel}")
             self.assertEqual(len(re.findall(r"311/5001/8075|31150018075", txt)), 0, f"stnr leak in {rel}")
+            self.assertEqual(len(re.findall(r"offiziell\w*\s+kosit|official\s+kosit", txt, re.I)), 0, f"§ 5 UWG KoSIT wording in {rel}")
+
+    def test_cheater_red_contextual_rule_doc_urls(self) -> None:
+        self.assertEqual(vx.resolve_rule_doc_url("BR-CO-10"), "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-10-summenfehler/")
+        self.assertEqual(vx.resolve_rule_doc_url("BR-DE-1"), "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-1-zahlungsbedingungen/")
+        self.assertEqual(vx.resolve_rule_doc_url("BR-DE-2"), "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-2-verkaeufer-kontakt/")
+        self.assertEqual(vx.resolve_rule_doc_url("BR-DE-15"), "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-15-leitweg-id/")
+        self.assertEqual(vx.resolve_rule_doc_url("ZUGFERD-XML-MISSING"), "https://liebreichsoftware.com/tools/de/xrechnung-fehler/zugferd-pdfa3-fehler/")
+        self.assertEqual(vx.resolve_rule_doc_url("PDF/A-3"), "https://liebreichsoftware.com/tools/de/xrechnung-fehler/zugferd-pdfa3-fehler/")
+        self.assertEqual(vx.resolve_rule_doc_url("DATEV"), "https://liebreichsoftware.com/tools/de/xrechnung-fehler/datev-lexware-sevdesk-abgelehnt/")
+        self.assertEqual(vx.resolve_rule_doc_url("CUSTOM", "Lexware abgelehnt"), "https://liebreichsoftware.com/tools/de/xrechnung-fehler/datev-lexware-sevdesk-abgelehnt/")
+        self.assertEqual(vx.resolve_rule_doc_url("CUSTOM", "sevDesk import"), "https://liebreichsoftware.com/tools/de/xrechnung-fehler/datev-lexware-sevdesk-abgelehnt/")
+        self.assertEqual(vx.resolve_rule_doc_url("PFLICHT-2027"), "https://liebreichsoftware.com/tools/de/xrechnung-fehler/pflicht-2027-800000-euro-check/")
+        self.assertEqual(vx.resolve_rule_doc_url("BR-DE-17"), "https://liebreichsoftware.com/tools/de/xrechnung-fehler/")
+        self.assertNotEqual(vx.resolve_rule_doc_url("BR-DE-15"), vx.resolve_rule_doc_url("BR-DE-1"))
 
 
 if __name__ == "__main__":
@@ -176,15 +201,18 @@ class TestStickyPrComment(unittest.TestCase):
         self.assertIn(pc.STICKY_MARKER, md_fail)
         self.assertIn("FAIL_(2_errors)", md_fail)
         self.assertIn("BR-DE-15-CHECKSUM", md_fail)
-        self.assertIn("erechnung-fix-390", md_fail)
+        self.assertIn("https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-15-leitweg-id/", md_fail)
+        self.assertIn("https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-10-summenfehler/", md_fail)
+        self.assertIn("https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/#kosit-pro-panel", md_fail)
+        self.assertIn("https://liebreichsoftware.com/de/e-rechnung-48h-fix/", md_fail)
         self.assertIn("§ 19 UStG", md_fail)
         self.assertNotIn("<script>", md_fail)
-        self.assertEqual(len(re.findall(r"zzgl|\bnetto\b|311/5001/8075", md_fail, re.I)), 0)
+        self.assertEqual(len(re.findall(r"zzgl|\bnetto\b|311/5001/8075|offiziell\w*\s+kosit|official\s+kosit", md_fail, re.I)), 0)
 
         pass_report = {"valid": True, "filesChecked": 2, "errorCount": 0, "warningCount": 0, "profile": "auto", "files": []}
         md_pass = pc.render_pr_comment(pass_report)
         self.assertIn("PASS-16a34a", md_pass)
-        self.assertNotIn("erechnung-fix-390", md_pass)
+        self.assertNotIn("/de/e-rechnung-48h-fix/", md_pass)
 
     def test_pr_comment_disabled_by_default_zero_egress(self) -> None:
         import post_pr_comment as pc
