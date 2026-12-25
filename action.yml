@@ -1,0 +1,68 @@
+name: "XRechnung & EN 16931 E-Invoice Validator"
+description: "Zero-egress CI/CD validator for German XRechnung 3.0.2, ZUGFeRD 2.3 / Factur-X PDFs, and EU EN 16931 UBL/CII XML invoices."
+author: "Liebreich Software"
+branding:
+  icon: "check-circle"
+  color: "blue"
+
+inputs:
+  files:
+    description: "Glob pattern(s) (comma or newline separated) for XRechnung XML or ZUGFeRD/Factur-X PDF invoices to validate."
+    required: false
+    default: "**/*.xml"
+  profile:
+    description: "Validation profile: auto (default, detects XRechnung 3.0 vs EN 16931/ZUGFeRD), xrechnung-3.0, or en16931."
+    required: false
+    default: "auto"
+  fail-on-error:
+    description: "Fail the workflow step when any ERROR rule (BR-DE-*, BR-CO-*, BR-*) triggers ('true' or 'false')."
+    required: false
+    default: "true"
+  fail-on-warning:
+    description: "Also fail the workflow step when WARNING rules trigger ('true' or 'false')."
+    required: false
+    default: "false"
+  sarif-path:
+    description: "Optional output path for SARIF 2.1.0 results (GitHub Code Scanning compatible). Set empty to disable."
+    required: false
+    default: "xrechnung-en16931-report.sarif"
+  report-path:
+    description: "Optional output path for machine-readable JSON validation report. Set empty to disable."
+    required: false
+    default: "xrechnung-en16931-report.json"
+
+outputs:
+  valid:
+    description: "Whether all validated invoice files passed ('true' or 'false')."
+    value: ${{ steps.validate.outputs.valid }}
+  files-checked:
+    description: "Total number of invoice files discovered and validated."
+    value: ${{ steps.validate.outputs.files_checked }}
+  error-count:
+    description: "Total number of ERROR findings across all validated files."
+    value: ${{ steps.validate.outputs.error_count }}
+  warning-count:
+    description: "Total number of WARNING findings across all validated files."
+    value: ${{ steps.validate.outputs.warning_count }}
+  report-path:
+    description: "Filesystem path of the generated JSON report."
+    value: ${{ steps.validate.outputs.report_path }}
+  sarif-path:
+    description: "Filesystem path of the generated SARIF 2.1.0 report."
+    value: ${{ steps.validate.outputs.sarif_path }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Validate XRechnung / ZUGFeRD / EN 16931 Invoices (Zero-Egress)
+      id: validate
+      shell: bash
+      env:
+        INPUT_FILES: ${{ inputs.files }}
+        INPUT_PROFILE: ${{ inputs.profile }}
+        INPUT_FAIL_ON_ERROR: ${{ inputs.fail-on-error }}
+        INPUT_FAIL_ON_WARNING: ${{ inputs.fail-on-warning }}
+        INPUT_SARIF_PATH: ${{ inputs.sarif-path }}
+        INPUT_REPORT_PATH: ${{ inputs.report-path }}
+      run: |
+        python3 "${{ github.action_path }}/validate_xrechnung.py"

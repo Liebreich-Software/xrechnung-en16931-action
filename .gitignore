@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+xrechnung-en16931-report.json
+xrechnung-en16931-report.sarif

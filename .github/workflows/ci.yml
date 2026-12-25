@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run unit & Cheater-RED verification suite
+        run: python3 -m unittest discover -s . -p "test_*.py" -v
+
+  dogfood-action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate valid XRechnung 3.0 UBL & CII fixtures
+        uses: ./
+        with:
+          files: "fixtures/valid_*.xml"
+          profile: "xrechnung-3.0"
+          fail-on-error: "true"
