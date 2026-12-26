@@ -11,7 +11,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import asdict, dataclass
 from datetime import datetime
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation, ROUND_HALF_EVEN, ROUND_HALF_UP
 import glob
 import json
 import os
@@ -47,7 +47,8 @@ RULE_DOC_URLS: dict[str, str] = {
     "BR-CO-14": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-14/",
     "BR-CO-15": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-15/",
     "BR-CO-16": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-16/",
-    "BR-S-08": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-10-summenfehler/",
+    "BR-CO-17": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-17/",
+    "BR-S-08": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-s-08/",
     "BR-S-09": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-10-summenfehler/",
     "BR-DE-1": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-1-zahlungsbedingungen/",
     "BR-DE-01": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-1-zahlungsbedingungen/",
@@ -162,6 +163,19 @@ def _fmt_money(val: Decimal | None) -> str:
     return f"{val.quantize(CENT, rounding=ROUND_HALF_UP):.2f}"
 
 
+def _norm_rate_key(rate: Decimal | None) -> str | None:
+    if rate is None:
+        return None
+    return f"{rate.quantize(CENT, rounding=ROUND_HALF_UP):.2f}"
+
+
+def _cents_pair(val: Decimal) -> tuple[Decimal, Decimal]:
+    return (
+        val.quantize(CENT, rounding=ROUND_HALF_UP),
+        val.quantize(CENT, rounding=ROUND_HALF_EVEN),
+    )
+
+
 def _valid_iso_date(raw: str) -> bool:
     s = raw.strip()
     if re.fullmatch(r"\d{4}-\d{2}-\d{2}", s):
@@ -271,21 +285,32 @@ def _extract_ubl(root: ET.Element) -> dict[str, Any]:
 
     doc_allowances = Decimal("0")
     doc_charges = Decimal("0")
+    doc_allowance_charges: list[dict[str, Any]] = []
     for ac in _find_children(root, "AllowanceCharge"):
         ind = _text(_find_child(ac, "ChargeIndicator")).lower()
         amt = _parse_decimal(_text(_find_child(ac, "Amount")))
+        ac_cat = _find_child(ac, "TaxCategory")
+        ac_cat_code = _text(_find_child(ac_cat, "ID")).upper()
+        ac_rate_key = _norm_rate_key(_parse_decimal(_text(_find_child(ac_cat, "Percent"))))
         if amt is not None:
-            if ind == "true":
+            if ind in ("true", "1"):
                 doc_charges += amt
-            elif ind == "false":
+                doc_allowance_charges.append({"is_charge": True, "category": ac_cat_code, "rate_key": ac_rate_key, "amount": amt})
+            elif ind in ("false", "0"):
                 doc_allowances += amt
+                doc_allowance_charges.append({"is_charge": False, "category": ac_cat_code, "rate_key": ac_rate_key, "amount": amt})
 
     line_amounts: list[Decimal] = []
+    line_vat_items: list[dict[str, Any]] = []
     line_nodes = _find_children(root, line_tag)
     for ln in line_nodes:
         amt = _parse_decimal(_text(_find_child(ln, "LineExtensionAmount")))
         if amt is not None:
             line_amounts.append(amt)
+        ctc = _find_path(ln, ["Item", "ClassifiedTaxCategory"])
+        ln_cat = _text(_find_child(ctc, "ID")).upper()
+        ln_rate_key = _norm_rate_key(_parse_decimal(_text(_find_child(ctc, "Percent"))))
+        line_vat_items.append({"category": ln_cat, "rate_key": ln_rate_key, "amount": amt})
 
     tax_total_node = _find_child(root, "TaxTotal")
     tax_total_amount = _parse_decimal(_text(_find_child(tax_total_node, "TaxAmount")))
@@ -330,6 +355,8 @@ def _extract_ubl(root: ET.Element) -> dict[str, Any]:
         "payee_iban": payee_iban,
         "line_count": len(line_nodes),
         "line_amounts": line_amounts,
+        "line_vat_items": line_vat_items,
+        "doc_allowance_charges": doc_allowance_charges,
         "computed_doc_allowances": doc_allowances,
         "computed_doc_charges": doc_charges,
         "vat_breakdowns": vat_breakdowns,
@@ -375,24 +402,36 @@ def _extract_cii(root: ET.Element) -> dict[str, Any]:
 
     doc_allowances = Decimal("0")
     doc_charges = Decimal("0")
+    doc_allowance_charges: list[dict[str, Any]] = []
     for ac in _find_children(settlement, "SpecifiedTradeAllowanceCharge"):
         ind_node = _find_path(ac, ["ChargeIndicator", "Indicator"])
         ind = _text(ind_node).lower()
         amt = _parse_decimal(_text(_find_child(ac, "ActualAmount")))
+        ac_tax = _find_child(ac, "CategoryTradeTax")
+        ac_cat_code = _text(_find_child(ac_tax, "CategoryCode")).upper()
+        ac_rate_key = _norm_rate_key(_parse_decimal(_text(_find_child(ac_tax, "RateApplicablePercent"))))
         if amt is not None:
-            if ind == "true":
+            if ind in ("true", "1"):
                 doc_charges += amt
-            elif ind == "false":
+                doc_allowance_charges.append({"is_charge": True, "category": ac_cat_code, "rate_key": ac_rate_key, "amount": amt})
+            elif ind in ("false", "0"):
                 doc_allowances += amt
+                doc_allowance_charges.append({"is_charge": False, "category": ac_cat_code, "rate_key": ac_rate_key, "amount": amt})
 
     line_nodes = _find_children(tx, "IncludedSupplyChainTradeLineItem")
     line_amounts: list[Decimal] = []
+    line_vat_items: list[dict[str, Any]] = []
     for ln in line_nodes:
+        line_set = _find_child(ln, "SpecifiedLineTradeSettlement")
         amt = _parse_decimal(
-            _text(_find_path(ln, ["SpecifiedLineTradeSettlement", "SpecifiedTradeSettlementLineMonetarySummation", "LineTotalAmount"]))
+            _text(_find_path(line_set, ["SpecifiedTradeSettlementLineMonetarySummation", "LineTotalAmount"]))
         )
         if amt is not None:
             line_amounts.append(amt)
+        ln_tax = _find_child(line_set, "ApplicableTradeTax")
+        ln_cat = _text(_find_child(ln_tax, "CategoryCode")).upper()
+        ln_rate_key = _norm_rate_key(_parse_decimal(_text(_find_child(ln_tax, "RateApplicablePercent"))))
+        line_vat_items.append({"category": ln_cat, "rate_key": ln_rate_key, "amount": amt})
 
     vat_breakdowns: list[dict[str, Any]] = []
     for tax in _find_children(settlement, "ApplicableTradeTax"):
@@ -434,6 +473,8 @@ def _extract_cii(root: ET.Element) -> dict[str, Any]:
         "payee_iban": payee_iban,
         "line_count": len(line_nodes),
         "line_amounts": line_amounts,
+        "line_vat_items": line_vat_items,
+        "doc_allowance_charges": doc_allowance_charges,
         "computed_doc_allowances": doc_allowances,
         "computed_doc_charges": doc_charges,
         "vat_breakdowns": vat_breakdowns,
@@ -784,7 +825,8 @@ def validate_xml_bytes(
     if vat_breakdowns:
         taxable_sum = sum((v["taxable"] for v in vat_breakdowns if v["taxable"] is not None), Decimal("0")).quantize(CENT, rounding=ROUND_HALF_UP)
         vat_sum = sum((v["tax_amount"] for v in vat_breakdowns if v["tax_amount"] is not None), Decimal("0")).quantize(CENT, rounding=ROUND_HALF_UP)
-        if tax_excl is not None and abs(taxable_sum - tax_excl.quantize(CENT, rounding=ROUND_HALF_UP)) > CENT:
+        br_s08_fired = False
+        if tax_excl is not None and taxable_sum != tax_excl.quantize(CENT, rounding=ROUND_HALF_UP):
             findings.append(
                 Finding(
                     "BR-S-08",
@@ -792,11 +834,12 @@ def validate_xml_bytes(
                     "BT-116 / BT-109",
                     "VAT breakdown taxable bases do not match net total",
                     f"Sum of BG-23 taxable amounts ({_fmt_money(taxable_sum)}) != BT-109 ({_fmt_money(tax_excl)}).",
-                    "Reconcile VAT category taxable bases (BT-116) against BT-109.",
+                    "Reconcile VAT category taxable bases (BT-116) against BT-109 (zero-cent tolerance).",
                     expected=_fmt_money(tax_excl),
                     actual=_fmt_money(taxable_sum),
                 )
             )
+            br_s08_fired = True
         if tax_tot is not None and vat_sum != tax_tot.quantize(CENT, rounding=ROUND_HALF_UP):
             findings.append(
                 Finding(
@@ -810,22 +853,82 @@ def validate_xml_bytes(
                     actual=_fmt_money(tax_tot),
                 )
             )
+        line_vat_items = data.get("line_vat_items") or []
+        doc_allowance_charges = data.get("doc_allowance_charges") or []
+        has_s_lines = any(x["category"] == "S" for x in line_vat_items)
+        s_lines_complete = all(
+            x["category"] != "S" or (x["rate_key"] is not None and x["amount"] is not None)
+            for x in line_vat_items
+        )
+        s_ac_complete = all(
+            x["category"] != "S" or (x["rate_key"] is not None and x["amount"] is not None)
+            for x in doc_allowance_charges
+        )
+        s_sub_by_rate: dict[str, Decimal] = {}
+        br_co17_fired = False
+        br_s09_fired = False
         for v in vat_breakdowns:
+            cat_code = (v["category"] or "").strip().upper()
+            rate_key = _norm_rate_key(v["rate"])
+            if cat_code == "S" and rate_key is not None and v["taxable"] is not None:
+                s_sub_by_rate[rate_key] = s_sub_by_rate.get(rate_key, Decimal("0")) + v["taxable"]
             if v["taxable"] is not None and v["rate"] is not None and v["tax_amount"] is not None:
-                expected_vat = (v["taxable"] * v["rate"] / Decimal("100")).quantize(CENT, rounding=ROUND_HALF_UP)
-                if abs(v["tax_amount"].quantize(CENT, rounding=ROUND_HALF_UP) - expected_vat) > CENT:
+                exp_hu, exp_he = _cents_pair(v["taxable"] * v["rate"] / Decimal("100"))
+                act_q = v["tax_amount"].quantize(CENT, rounding=ROUND_HALF_UP)
+                if act_q != exp_hu and act_q != exp_he:
+                    if not br_co17_fired:
+                        findings.append(
+                            Finding(
+                                "BR-CO-17",
+                                "ERROR",
+                                "BT-117",
+                                "VAT breakdown tax amount mismatch (BR-CO-17)",
+                                f"Category '{cat_code}' BT-117 ({_fmt_money(act_q)}) != rounded {_fmt_money(v['taxable'])} * {v['rate']}% ({_fmt_money(exp_hu)}).",
+                                f"Recalculate BT-117 for category '{cat_code}' from corrected taxable base BT-116 and rate BT-119 (zero-cent tolerance; HALF_UP/HALF_EVEN).",
+                                expected=_fmt_money(exp_hu),
+                                actual=_fmt_money(act_q),
+                            )
+                        )
+                        br_co17_fired = True
+                    if cat_code == "S" and not br_s09_fired:
+                        findings.append(
+                            Finding(
+                                "BR-S-09",
+                                "ERROR",
+                                "BT-117",
+                                "Standard-rated VAT category tax amount arithmetic error",
+                                f"Category 'S' tax {_fmt_money(act_q)} != {_fmt_money(v['taxable'])} * {v['rate']}% ({_fmt_money(exp_hu)}).",
+                                f"Set BT-117 for category 'S' to {_fmt_money(exp_hu)} (zero-cent tolerance; HALF_UP/HALF_EVEN).",
+                                expected=_fmt_money(exp_hu),
+                                actual=_fmt_money(act_q),
+                            )
+                        )
+                        br_s09_fired = True
+        if not br_s08_fired and s_sub_by_rate and has_s_lines and s_lines_complete and s_ac_complete:
+            for rate_key, actual_basis in s_sub_by_rate.items():
+                expected_basis = Decimal("0")
+                for li in line_vat_items:
+                    if li["category"] == "S" and li["rate_key"] == rate_key and li["amount"] is not None:
+                        expected_basis += li["amount"]
+                for ac in doc_allowance_charges:
+                    if ac["category"] == "S" and ac["rate_key"] == rate_key and ac["amount"] is not None:
+                        expected_basis += ac["amount"] if ac["is_charge"] else -ac["amount"]
+                exp_hu, exp_he = _cents_pair(expected_basis)
+                act_q = actual_basis.quantize(CENT, rounding=ROUND_HALF_UP)
+                if act_q != exp_hu and act_q != exp_he:
                     findings.append(
                         Finding(
-                            "BR-S-09",
+                            "BR-S-08",
                             "ERROR",
-                            "BT-117",
-                            "VAT category tax amount arithmetic error",
-                            f"Category '{v['category']}' tax {_fmt_money(v['tax_amount'])} != {_fmt_money(v['taxable'])} * {v['rate']}% ({_fmt_money(expected_vat)}).",
-                            f"Set BT-117 for category '{v['category']}' to {_fmt_money(expected_vat)}.",
-                            expected=_fmt_money(expected_vat),
-                            actual=_fmt_money(v["tax_amount"]),
+                            "BT-116",
+                            "Standard-rated taxable base mismatch (BR-S-08)",
+                            f"Category 'S' ({rate_key}%) BT-116 ({_fmt_money(act_q)}) != sum(BT-131) + BG-21 - BG-20 ({_fmt_money(exp_hu)}).",
+                            "Include all category 'S' BG-20 document allowances (subtract) and BG-21 charges (add) in BT-116 (zero-cent tolerance).",
+                            expected=_fmt_money(exp_hu),
+                            actual=_fmt_money(act_q),
                         )
                     )
+                    break
 
     if tax_excl is not None:
         expected_gross = (tax_excl + (tax_tot or Decimal("0"))).quantize(CENT, rounding=ROUND_HALF_UP)
@@ -988,7 +1091,7 @@ def build_sarif(file_results: list[dict[str, Any]]) -> dict[str, Any]:
                     "driver": {
                         "name": "Liebreich XRechnung & EN 16931 Validator",
                         "informationUri": VALIDATOR_URL,
-                        "version": "1.0.0",
+                        "version": "1.2.2",
                         "rules": list(rules_map.values()),
                     }
                 },

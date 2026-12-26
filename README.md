@@ -1,6 +1,8 @@
 # XRechnung & EN 16931 E-Invoice Validator (GitHub Action)
 
-Zero-egress CI/CD validation gate for **XRechnung 3.0.2** (UBL 2.1 & UN/CEFACT CII), **ZUGFeRD 2.3 / Factur-X PDFs**, and **EU EN 16931** electronic invoices — built for the **`01.01.2027` German B2B E-Rechnung Mandate**.
+Zero-egress CI/CD validation gate for **XRechnung 3.0** (`3.0.2`, UBL 2.1 & UN/CEFACT CII), **ZUGFeRD 2.3 / Factur-X PDFs**, and **EU EN 16931** electronic invoices — built for the German **E-Rechnung 2027** mandate (`01.01.2027`) with **KoSIT** v1.6.3 validation & fix guides.
+
+*DE:* **XRechnung 3.0**, **ZUGFeRD 2.3**, **EN 16931** & **E-Rechnung 2027** GitHub Action (`0 Byte` Upload, lokale Prüfung auf dem CI-Runner, exakte **0-Cent**-Toleranz für `BR-CO-10`–`17`, `BR-S-08`/`BR-S-09`, optionaler Online-**KoSIT**-Prüfbericht).
 
 - **100% Local & Zero-Egress (GDPR / GoBD-safe):** Pure Python 3 standard-library engine — zero JVM startup, zero `pip install`, zero external HTTP calls during validation. No customer invoice data ever leaves your GitHub Actions runner.
 - **Sticky PR Compliance Badge (`comment-on-pr: true`):** Automatically posts/updates one clean Pull Request comment with a PASS/FAIL compliance badge, clickable `BR-DE-*`/`BR-CO-*` rule table, and exact remediation tips.
@@ -52,10 +54,10 @@ jobs:
 
 This GitHub Action runs **100% locally offline** on your runner (pure Python pre-check, `0` bytes egress). When a CI run flags an error or an ERP customer / tax advisor requests full KoSIT v1.6.3 Schematron proof:
 
-- **Free Zero-Storage KoSIT v1.6.3 Browser Auto-Fix (German Server-RAM · up to 6 MB ZUGFeRD PDF / 2 MB XML · `0` disk storage · `26` canonical EN 16931 Auto-Fix rules):** [liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/)
-- **`19 €` Einzelfehler-Diagnose ohne Rechnungs-Upload** *(Endpreis gemäß § 19 UStG, keine USt.-Ausweisung — submit only the error code/snippet, `0` customer invoice uploaded)*: [liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/#diagnose-ohne-rechnung](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/#diagnose-ohne-rechnung)
-- **`390 €` 48h-Fixpaket** *(bis zu 5 anonymisierte Musterdateien, CI-Check, 30 Tage Regression-Check, Stripe oder B2B-Rechnung · Endpreis gemäß § 19 UStG)*: [liebreichsoftware.com/de/e-rechnung-48h-fix/](https://liebreichsoftware.com/de/e-rechnung-48h-fix/) · [EN Overview](https://liebreichsoftware.com/en/germany-einvoicing-2027-xrechnung-fix/)
-- **`23` German Error-Fix Guides (`BR-DE-*`, `BR-CO-*`, `PEPPOL-*`):** [liebreichsoftware.com/tools/de/xrechnung-fehler/](https://liebreichsoftware.com/tools/de/xrechnung-fehler/)
+- **Free Zero-Storage KoSIT v1.6.3 Browser Auto-Fix (German Server-RAM · up to 6 MB ZUGFeRD PDF / 2 MB XML · `0` disk storage · `26` canonical EN 16931 Auto-Fix rules):** [liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/?src=gh-action)
+- **`19 €` Einzelfehler-Diagnose ohne Rechnungs-Upload** *(Endpreis gemäß § 19 UStG, keine USt.-Ausweisung — submit only the error code/snippet, `0` customer invoice uploaded)*: [liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/#diagnose-ohne-rechnung](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/?src=gh-action#diagnose-ohne-rechnung)
+- **`390 €` 48h-Fixpaket** *(bis zu 5 anonymisierte Musterdateien, CI-Check, 30 Tage Regression-Check, Stripe oder B2B-Rechnung · Endpreis gemäß § 19 UStG)*: [liebreichsoftware.com/de/e-rechnung-48h-fix/](https://liebreichsoftware.com/de/e-rechnung-48h-fix/?src=gh-action) · [EN Overview](https://liebreichsoftware.com/en/germany-einvoicing-2027-xrechnung-fix/?src=gh-action)
+- **`23` German Error-Fix Guides (`BR-DE-*`, `BR-CO-*`, `PEPPOL-*`):** [liebreichsoftware.com/tools/de/xrechnung-fehler/](https://liebreichsoftware.com/tools/de/xrechnung-fehler/?src=gh-action)
 
 ---
 
@@ -88,7 +90,7 @@ liebreich xrechnung-local ./invoice.xml
 | `BR-DE-15` / `BR-DE-15-CHECKSUM` | `BT-10` | Missing BuyerReference or invalid Leitweg-ID Mod-97 check digit |
 | `BR-DE-1` / `BR-DE-2` | `BT-31`, `BT-41..43` | Missing seller payment instructions or seller contact name/phone/email |
 | `BR-DE-17` / `BR-DE-21` | `BT-3`, `BT-24` | Unsupported XRechnung 3.0.2 invoice type code or CustomizationID |
-| `BR-CO-10`, `BR-CO-13`, `BR-CO-15` | `BT-106..115` | Exact decimal line sums, tax exclusive, tax inclusive & payable mismatches |
+| `BR-CO-10`–`17`, `BR-S-08`, `BR-S-09` | `BT-106..117` | Exact **0-cent** decimal line sums, BG-23 VAT taxable bases (`sum(BT-131) + BG-21 - BG-20`), tax amounts (`HALF_UP`/`HALF_EVEN`), gross & payable totals |
 | `IBAN-MOD97` | `BT-84` | ISO 13616 Mod-97 IBAN checksum errors |
 | `ZUGFERD-PDF` | PDF/A-3 | Extracts & validates embedded FlateDecode CII/UBL XML from hybrid PDFs |
 
@@ -134,7 +136,7 @@ When you want baseline regression blocking (`+2 neue Fehlercodes: BR-CO-10, BR-D
 
 - **Strict Zero-PII Guarantee:** Only a sanitized `<= 16 KiB` ASCII JSON status payload leaves the runner (`commit_sha_short`, `passed_count`, `failed_count`, allowlisted rule codes like `BR-CO-10`). **Zero XMLs, zero IBANs, zero VAT IDs, zero customer filenames** are ever transmitted.
 - **Fork-PR Safe & Endpoint-Pinned:** External fork PRs automatically run in local-only Free Mode; redirects and non-pinned endpoints are blocked client-side.
-- **Transparent Final Prices (§ 19 UStG, no VAT charged):** Starter **99 €/mo** · Team **199 €/mo** -> [liebreichsoftware.com/de/e-rechnung-release-gate/](https://liebreichsoftware.com/de/e-rechnung-release-gate/)
+- **Transparent Final Prices (§ 19 UStG, no VAT charged):** Starter **99 €/mo** · Team **199 €/mo** -> [liebreichsoftware.com/de/e-rechnung-release-gate/](https://liebreichsoftware.com/de/e-rechnung-release-gate/?src=gh-action)
 
 ---
 

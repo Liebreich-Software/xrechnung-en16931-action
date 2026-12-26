@@ -1,5 +1,5 @@
 name: "XRechnung & EN 16931 E-Invoice Validator"
-description: "Zero-egress CI/CD validator for German XRechnung 3.0.2, ZUGFeRD 2.3 / Factur-X PDFs, and EU EN 16931 UBL/CII XML invoices."
+description: "Zero-egress XRechnung 3.0, ZUGFeRD 2.3, EN 16931 & E-Rechnung 2027 CI validator (UBL/CII/PDF, KoSIT, SARIF, PR badge)."
 author: "Liebreich Software"
 branding:
   icon: "check-circle"

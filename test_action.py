@@ -162,6 +162,15 @@ class TestXRechnungValidator(unittest.TestCase):
 
     def test_cheater_red_contextual_rule_doc_urls(self) -> None:
         self.assertEqual(vx.resolve_rule_doc_url("BR-CO-10"), "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-10-summenfehler/")
+        self.assertEqual(vx.resolve_rule_doc_url("BR-CO-13"), "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-13/")
+        self.assertEqual(vx.resolve_rule_doc_url("BR-CO-14"), "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-14/")
+        self.assertEqual(vx.resolve_rule_doc_url("BR-CO-15"), "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-15/")
+        self.assertEqual(vx.resolve_rule_doc_url("BR-CO-16"), "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-16/")
+        self.assertEqual(vx.resolve_rule_doc_url("BR-CO-17"), "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-17/")
+        self.assertEqual(vx.resolve_rule_doc_url("BR-S-08"), "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-s-08/")
+        self.assertEqual(vx.resolve_rule_doc_url("BR-S-09"), "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-10-summenfehler/")
+        self.assertNotEqual(vx.resolve_rule_doc_url("BR-S-08"), vx.resolve_rule_doc_url("BR-CO-10"))
+        self.assertNotEqual(vx.resolve_rule_doc_url("BR-CO-17"), vx.resolve_rule_doc_url("BR-CO-10"))
         self.assertEqual(vx.resolve_rule_doc_url("BR-DE-1"), "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-1-zahlungsbedingungen/")
         self.assertEqual(vx.resolve_rule_doc_url("BR-DE-2"), "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-2-verkaeufer-kontakt/")
         self.assertEqual(vx.resolve_rule_doc_url("BR-DE-15"), "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-15-leitweg-id/")
@@ -173,6 +182,146 @@ class TestXRechnungValidator(unittest.TestCase):
         self.assertEqual(vx.resolve_rule_doc_url("PFLICHT-2027"), "https://liebreichsoftware.com/tools/de/xrechnung-fehler/pflicht-2027-800000-euro-check/")
         self.assertEqual(vx.resolve_rule_doc_url("BR-DE-17"), "https://liebreichsoftware.com/tools/de/xrechnung-fehler/")
         self.assertNotEqual(vx.resolve_rule_doc_url("BR-DE-15"), vx.resolve_rule_doc_url("BR-DE-1"))
+
+    def test_cheater_red_zero_cent_tolerance_br_co_and_br_s_parity(self) -> None:
+        def mk_ubl(
+            *,
+            lines_xml: str,
+            ac_xml: str = "",
+            bt106: str,
+            bt107: str = "",
+            bt109: str,
+            subtotals_xml: str,
+            bt110: str = "7.51",
+            bt112: str,
+            bt115: str,
+        ) -> bytes:
+            alw_tag = f'<cbc:AllowanceTotalAmount currencyID="EUR">{bt107}</cbc:AllowanceTotalAmount>' if bt107 else ""
+            xml = f"""<?xml version="1.0" encoding="UTF-8"?>
+<ubl:Invoice xmlns:ubl="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+  xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+  xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+  <cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0</cbc:CustomizationID>
+  <cbc:ID>INV-CENT-1</cbc:ID>
+  <cbc:IssueDate>2026-12-26</cbc:IssueDate>
+  <cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>
+  <cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode>
+  <cbc:BuyerReference>991-12345-73</cbc:BuyerReference>
+  <cac:AccountingSupplierParty><cac:Party>
+    <cac:PostalAddress><cbc:CityName>Berlin</cbc:CityName><cbc:PostalZone>10115</cbc:PostalZone><cac:Country><cbc:IdentificationCode>DE</cbc:IdentificationCode></cac:Country></cac:PostalAddress>
+    <cac:PartyTaxScheme><cbc:CompanyID>DE999999999</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme>
+    <cac:PartyLegalEntity><cbc:RegistrationName>Test Seller GmbH</cbc:RegistrationName></cac:PartyLegalEntity>
+    <cac:Contact><cbc:Name>Support</cbc:Name><cbc:Telephone>+49 30 000000</cbc:Telephone><cbc:ElectronicMail>billing@example.de</cbc:ElectronicMail></cac:Contact>
+  </cac:Party></cac:AccountingSupplierParty>
+  <cac:AccountingCustomerParty><cac:Party>
+    <cac:PostalAddress><cbc:CityName>Munich</cbc:CityName><cbc:PostalZone>80331</cbc:PostalZone><cac:Country><cbc:IdentificationCode>DE</cbc:IdentificationCode></cac:Country></cac:PostalAddress>
+    <cac:PartyLegalEntity><cbc:RegistrationName>Test Buyer AG</cbc:RegistrationName></cac:PartyLegalEntity>
+  </cac:Party></cac:AccountingCustomerParty>
+  <cac:PaymentMeans><cbc:PaymentMeansCode>58</cbc:PaymentMeansCode><cac:PayeeFinancialAccount><cbc:ID>DE89370400440532013000</cbc:ID></cac:PayeeFinancialAccount></cac:PaymentMeans>
+  {ac_xml}
+  <cac:TaxTotal><cbc:TaxAmount currencyID="EUR">{bt110}</cbc:TaxAmount>{subtotals_xml}</cac:TaxTotal>
+  <cac:LegalMonetaryTotal>
+    <cbc:LineExtensionAmount currencyID="EUR">{bt106}</cbc:LineExtensionAmount>
+    {alw_tag}
+    <cbc:TaxExclusiveAmount currencyID="EUR">{bt109}</cbc:TaxExclusiveAmount>
+    <cbc:TaxInclusiveAmount currencyID="EUR">{bt112}</cbc:TaxInclusiveAmount>
+    <cbc:PayableAmount currencyID="EUR">{bt115}</cbc:PayableAmount>
+  </cac:LegalMonetaryTotal>
+  {lines_xml}
+</ubl:Invoice>"""
+            return xml.encode("utf-8")
+
+        def mk_line(idx: int, amt: str, cat: str = "S", rate: str = "19") -> str:
+            return (
+                f'<cac:InvoiceLine><cbc:ID>{idx}</cbc:ID>'
+                f'<cbc:LineExtensionAmount currencyID="EUR">{amt}</cbc:LineExtensionAmount>'
+                f'<cac:Item><cbc:Name>P{idx}</cbc:Name><cac:ClassifiedTaxCategory>'
+                f'<cbc:ID>{cat}</cbc:ID><cbc:Percent>{rate}</cbc:Percent>'
+                f'<cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>'
+                f'</cac:ClassifiedTaxCategory></cac:Item></cac:InvoiceLine>'
+            )
+
+        def mk_sub(taxable: str, tax: str, cat: str = "S", rate: str = "19") -> str:
+            return (
+                f'<cac:TaxSubtotal><cbc:TaxableAmount currencyID="EUR">{taxable}</cbc:TaxableAmount>'
+                f'<cbc:TaxAmount currencyID="EUR">{tax}</cbc:TaxAmount>'
+                f'<cac:TaxCategory><cbc:ID>{cat}</cbc:ID><cbc:Percent>{rate}</cbc:Percent>'
+                f'<cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:TaxCategory></cac:TaxSubtotal>'
+            )
+
+        lines_fail = "".join([mk_line(1, "6.68"), mk_line(2, "13.36"), mk_line(3, "24.79"), mk_line(4, "-4.49"), mk_line(5, "-0.81")])
+        lines_pos = "".join([mk_line(1, "6.68"), mk_line(2, "13.36"), mk_line(3, "24.79")])
+        ac_bg20 = (
+            '<cac:AllowanceCharge><cbc:ChargeIndicator>false</cbc:ChargeIndicator>'
+            '<cbc:Amount currencyID="EUR">4.49</cbc:Amount><cac:TaxCategory><cbc:ID>S</cbc:ID><cbc:Percent>19</cbc:Percent>'
+            '<cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:TaxCategory></cac:AllowanceCharge>'
+            '<cac:AllowanceCharge><cbc:ChargeIndicator>false</cbc:ChargeIndicator>'
+            '<cbc:Amount currencyID="EUR">0.81</cbc:Amount><cac:TaxCategory><cbc:ID>S</cbc:ID><cbc:Percent>19</cbc:Percent>'
+            '<cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:TaxCategory></cac:AllowanceCharge>'
+        )
+
+        # 1-cent BR-CO-10 + BR-S-08 (BT-106 = 39.54 vs line sum 39.53; BT-116 = 39.53 vs BT-109 = 39.54)
+        r_10 = vx.validate_xml_bytes(mk_ubl(lines_xml=lines_fail, bt106="39.54", bt109="39.54", subtotals_xml=mk_sub("39.53", "7.51"), bt112="47.05", bt115="47.05"))
+        self.assertFalse(r_10["valid"])
+        ids_10 = {f["rule_id"] for f in r_10["findings"]}
+        self.assertIn("BR-CO-10", ids_10)
+        self.assertIn("BR-S-08", ids_10)
+
+        # 1-cent BR-CO-13, BR-CO-15, BR-CO-16, BR-S-08
+        r_c = vx.validate_xml_bytes(mk_ubl(lines_xml=lines_pos, ac_xml=ac_bg20, bt106="44.83", bt107="5.30", bt109="39.54", subtotals_xml=mk_sub("39.53", "7.51"), bt112="47.04", bt115="47.05"))
+        ids_c = {f["rule_id"] for f in r_c["findings"]}
+        for rid in ("BR-CO-13", "BR-CO-15", "BR-CO-16", "BR-S-08"):
+            self.assertIn(rid, ids_c)
+
+        # 1-cent BR-CO-17 + BR-S-09 (7.52 vs expected 7.51 on BT-116 = 39.53 @ 19%)
+        r_vat = vx.validate_xml_bytes(mk_ubl(lines_xml=lines_pos, ac_xml=ac_bg20, bt106="44.83", bt107="5.30", bt109="39.53", subtotals_xml=mk_sub("39.53", "7.52"), bt110="7.52", bt112="47.05", bt115="47.05"))
+        ids_vat = {f["rule_id"] for f in r_vat["findings"]}
+        self.assertIn("BR-CO-17", ids_vat)
+        self.assertIn("BR-S-09", ids_vat)
+        by_id = {f["rule_id"]: f for f in r_vat["findings"]}
+        self.assertEqual(by_id["BR-CO-17"]["doc_url"], "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-17/")
+
+        # BG-20 missing from BT-116 triggers BR-S-08 + BR-CO-17 + BR-S-09 (KoSIT parity)
+        r_08 = vx.validate_xml_bytes(mk_ubl(lines_xml=lines_pos, ac_xml=ac_bg20, bt106="44.83", bt107="5.30", bt109="39.53", subtotals_xml=mk_sub("44.83", "7.51"), bt112="47.04", bt115="47.04"))
+        ids_08 = {f["rule_id"] for f in r_08["findings"]}
+        for rid in ("BR-S-08", "BR-CO-17", "BR-S-09"):
+            self.assertIn(rid, ids_08)
+        self.assertEqual({f["rule_id"]: f["doc_url"] for f in r_08["findings"]}["BR-S-08"], "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-s-08/")
+
+        # Mixed-rate canceling 1-cent BR-S-08 (+0.01 on 19%, -0.01 on 7% => sum matches BT-109!)
+        lines_mix = mk_line(1, "10.00", "S", "19") + mk_line(2, "10.00", "S", "7")
+        subs_mix = mk_sub("10.01", "1.90", "S", "19") + mk_sub("9.99", "0.70", "S", "7")
+        r_mix = vx.validate_xml_bytes(mk_ubl(lines_xml=lines_mix, bt106="20.00", bt109="20.00", subtotals_xml=subs_mix, bt110="2.60", bt112="22.60", bt115="22.60"))
+        self.assertIn("BR-S-08", {f["rule_id"] for f in r_mix["findings"]})
+
+        # Exact .005 midpoint tie: 0.25 * 10% = 0.025 -> accepts both 0.03 (HALF_UP) and 0.02 (HALF_EVEN)
+        for tax_tie in ("0.02", "0.03"):
+            gross = f"{0.25 + float(tax_tie):.2f}"
+            r_tie = vx.validate_xml_bytes(mk_ubl(lines_xml=mk_line(1, "0.25", "S", "10"), bt106="0.25", bt109="0.25", subtotals_xml=mk_sub("0.25", tax_tie, "S", "10"), bt110=tax_tie, bt112=gross, bt115=gross))
+            self.assertTrue(r_tie["valid"], f"Expected .005 midpoint {tax_tie} valid, got {r_tie['findings']}")
+
+        # Corrected Option A & Option B pass GREEN
+        ok_a = vx.validate_xml_bytes(mk_ubl(lines_xml=lines_pos, ac_xml=ac_bg20, bt106="44.83", bt107="5.30", bt109="39.53", subtotals_xml=mk_sub("39.53", "7.51"), bt112="47.04", bt115="47.04"))
+        ok_b = vx.validate_xml_bytes(mk_ubl(lines_xml=lines_fail, bt106="39.53", bt109="39.53", subtotals_xml=mk_sub("39.53", "7.51"), bt112="47.04", bt115="47.04"))
+        self.assertTrue(ok_a["valid"], ok_a["findings"])
+        self.assertTrue(ok_b["valid"], ok_b["findings"])
+
+        # Non-S category triggers BR-CO-17 only, not BR-S-09
+        r_ns = vx.validate_xml_bytes(mk_ubl(lines_xml=mk_line(1, "10.00", "AA", "10"), bt106="10.00", bt109="10.00", subtotals_xml=mk_sub("10.00", "1.01", "AA", "10"), bt110="1.01", bt112="11.01", bt115="11.01"))
+        ids_ns = {f["rule_id"] for f in r_ns["findings"]}
+        self.assertIn("BR-CO-17", ids_ns)
+        self.assertNotIn("BR-S-09", ids_ns)
+
+    def test_action_metadata_keywords_and_length(self) -> None:
+        action_txt = (ROOT / "action.yml").read_text(encoding="utf-8")
+        m = re.search(r'^description:\s*"([^"]+)"', action_txt, re.M)
+        self.assertIsNotNone(m)
+        desc = m.group(1)
+        self.assertLessEqual(len(desc), 125, f"Marketplace description too long ({len(desc)} > 125): {desc}")
+        for kw in ("XRechnung 3.0", "ZUGFeRD 2.3", "EN 16931", "E-Rechnung 2027", "KoSIT"):
+            self.assertIn(kw, desc)
+        readme_txt = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("?src=gh-action", readme_txt)
 
 
 if __name__ == "__main__":
