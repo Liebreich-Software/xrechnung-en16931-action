@@ -34,7 +34,8 @@ DTD_OR_ENTITY_RE = re.compile(rb"<!\s*(?:DOCTYPE|ENTITY)\b", re.IGNORECASE)
 CENT = Decimal("0.01")
 
 VALIDATOR_URL = "https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/"
-KOSIT_REPORT_URL = "https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/#kosit-pro-panel"
+KOSIT_REPORT_URL = "https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/#kosit-bridge-title"
+DIAGNOSE_URL = "https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/#diagnose-ohne-rechnung"
 RULE_DOCS_URL = "https://liebreichsoftware.com/tools/de/xrechnung-fehler/"
 FIX_PACK_URL = "https://liebreichsoftware.com/de/e-rechnung-48h-fix/"
 
@@ -42,19 +43,24 @@ RULE_DOC_URLS: dict[str, str] = {
     "BR-CO-10": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-10-summenfehler/",
     "BR-CO-11": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-10-summenfehler/",
     "BR-CO-12": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-10-summenfehler/",
-    "BR-CO-13": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-10-summenfehler/",
-    "BR-CO-14": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-10-summenfehler/",
-    "BR-CO-15": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-10-summenfehler/",
-    "BR-CO-16": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-10-summenfehler/",
+    "BR-CO-13": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-13/",
+    "BR-CO-14": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-14/",
+    "BR-CO-15": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-15/",
+    "BR-CO-16": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-16/",
     "BR-S-08": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-10-summenfehler/",
     "BR-S-09": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-10-summenfehler/",
     "BR-DE-1": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-1-zahlungsbedingungen/",
     "BR-DE-01": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-1-zahlungsbedingungen/",
-    "BR-DE-18": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-1-zahlungsbedingungen/",
+    "BR-DE-3": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-3/",
+    "BR-DE-13": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-13/",
+    "BR-DE-18": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-18/",
+    "BR-DE-21": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-21/",
+    "PEPPOL-EN16931-R008": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/peppol-en16931-r008/",
+    "PEPPOL-EN16931-R010": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/peppol-en16931-r010/",
     "IBAN-MOD97": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-1-zahlungsbedingungen/",
     "BR-DE-2": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-2-verkaeufer-kontakt/",
     "BR-DE-02": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-2-verkaeufer-kontakt/",
-    "BR-DE-5": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-2-verkaeufer-kontakt/",
+    "BR-DE-5": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-5/",
     "BR-DE-6": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-2-verkaeufer-kontakt/",
     "BR-DE-7": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-2-verkaeufer-kontakt/",
     "BR-DE-15": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-15-leitweg-id/",
@@ -1044,9 +1050,10 @@ def render_step_summary(file_results: list[dict[str, Any]], total_errors: int, t
                 "",
                 "---",
                 "**Need visual XML/PDF inspection or a 48h root-cause fix before the `01.01.2027` German B2B E-Rechnung deadline?**",
-                f"- Free Zero-Egress Browser Validator & KoSIT Validator Report (XRechnung 3.0.2, **19 € Endpreis gemäß § 19 UStG**): {KOSIT_REPORT_URL}",
-                f"- 48h Sample Invoice Diagnosis & Fix Pack (**390 € Endpreis gemäß § 19 UStG** / **€390 final, § 19 UStG**): {FIX_PACK_URL}",
-                f"- Error Code Guide (BR-DE-15, BR-CO-10, BR-DE-1, BR-DE-2, ZUGFeRD PDF/A-3): {RULE_DOCS_URL}",
+                f"- Free Zero-Storage KoSIT v1.6.3 Browser Auto-Fix (German Server-RAM, up to 6 MB ZUGFeRD PDF / 2 MB XML) & KoSIT Validator Report (**19 € Endpreis gemäß § 19 UStG**): {KOSIT_REPORT_URL}",
+                f"- 19 € Single-Error Diagnosis without invoice upload (**19 € Endpreis gemäß § 19 UStG**): {DIAGNOSE_URL}",
+                f"- 48h Fix Pack (up to 5 anonymized sample files, CI-Check, 30-day regression check — **390 € Endpreis gemäß § 19 UStG**, Stripe or B2B invoice): {FIX_PACK_URL}",
+                f"- 23 German Error-Fix Guides & 26 EN 16931 Auto-Fix Rules: {RULE_DOCS_URL}",
             ]
         )
     return "\n".join(lines) + "\n"
