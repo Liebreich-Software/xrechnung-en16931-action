@@ -14,10 +14,10 @@ from typing import Any
 
 STICKY_MARKER = "<!-- liebreich-xrechnung-en16931-gate -->"
 VALIDATOR_URL = "https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/"
-KOSIT_REPORT_URL = "https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/#kosit-bridge-title"
-DIAGNOSE_URL = "https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/#diagnose-ohne-rechnung"
-RULE_DOCS_URL = "https://liebreichsoftware.com/tools/de/xrechnung-fehler/"
-FIX_PACK_URL = "https://liebreichsoftware.com/de/e-rechnung-48h-fix/"
+KOSIT_REPORT_URL = "https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/?src=gh-action#kosit-bridge-title"
+DIAGNOSE_URL = "https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/?src=gh-action#diagnose-ohne-rechnung"
+RULE_DOCS_URL = "https://liebreichsoftware.com/tools/de/xrechnung-fehler/?src=gh-action"
+FIX_PACK_URL = "https://liebreichsoftware.com/de/e-rechnung-48h-fix/?src=gh-action"
 ACTION_URL = "https://github.com/Liebreich-Software/xrechnung-en16931-action"
 
 try:
@@ -85,7 +85,7 @@ def render_pr_comment(report: dict[str, Any]) -> str:
         first_err_code = next((rid for _fn, sev, rid, _bt, _msg, _u in all_rows if sev == "ERROR" and rid and rid != "RULE"), "")
         if first_err_code:
             from urllib.parse import quote
-            diag_url = f"{VALIDATOR_URL}?code={quote(first_err_code, safe='')}#diagnose-ohne-rechnung"
+            diag_url = f"{VALIDATOR_URL}?code={quote(first_err_code, safe='')}&src=gh-action#diagnose-ohne-rechnung"
         else:
             diag_url = DIAGNOSE_URL
         lines.extend([

@@ -34,10 +34,10 @@ DTD_OR_ENTITY_RE = re.compile(rb"<!\s*(?:DOCTYPE|ENTITY)\b", re.IGNORECASE)
 CENT = Decimal("0.01")
 
 VALIDATOR_URL = "https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/"
-KOSIT_REPORT_URL = "https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/#kosit-bridge-title"
-DIAGNOSE_URL = "https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/#diagnose-ohne-rechnung"
-RULE_DOCS_URL = "https://liebreichsoftware.com/tools/de/xrechnung-fehler/"
-FIX_PACK_URL = "https://liebreichsoftware.com/de/e-rechnung-48h-fix/"
+KOSIT_REPORT_URL = "https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/?src=gh-action#kosit-bridge-title"
+DIAGNOSE_URL = "https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/?src=gh-action#diagnose-ohne-rechnung"
+RULE_DOCS_URL = "https://liebreichsoftware.com/tools/de/xrechnung-fehler/?src=gh-action"
+FIX_PACK_URL = "https://liebreichsoftware.com/de/e-rechnung-48h-fix/?src=gh-action"
 
 RULE_DOC_URLS: dict[str, str] = {
     "BR-CO-10": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-co-10-summenfehler/",
@@ -1153,7 +1153,7 @@ def render_step_summary(file_results: list[dict[str, Any]], total_errors: int, t
                 )
         if first_err_code:
             from urllib.parse import quote
-            diag_url = f"{VALIDATOR_URL}?code={quote(first_err_code, safe='')}#diagnose-ohne-rechnung"
+            diag_url = f"{VALIDATOR_URL}?code={quote(first_err_code, safe='')}&src=gh-action#diagnose-ohne-rechnung"
         else:
             diag_url = DIAGNOSE_URL
         lines.extend(
@@ -1250,6 +1250,11 @@ def main(argv: list[str] | None = None) -> int:
         f"XRechnung/EN16931 Gate: files={len(file_results)} errors={total_errors} warnings={total_warnings} status={'PASS' if all_valid else 'FAIL'}"
     )
     if (fail_on_error and total_errors > 0) or (fail_on_warning and total_warnings > 0):
+        print(
+            f"Optional KoSIT-Prüfbericht (€19, Steuerbefreiung für Kleinunternehmer gemäß § 19 UStG.): {KOSIT_REPORT_URL} | "
+            f"48h Fix (€390): {FIX_PACK_URL}",
+            file=sys.stderr,
+        )
         return 1
     return 0
 
