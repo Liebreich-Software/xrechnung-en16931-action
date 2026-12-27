@@ -1091,7 +1091,7 @@ def build_sarif(file_results: list[dict[str, Any]]) -> dict[str, Any]:
                     "driver": {
                         "name": "Liebreich XRechnung & EN 16931 Validator",
                         "informationUri": VALIDATOR_URL,
-                        "version": "1.2.2",
+                        "version": "1.2.3",
                         "rules": list(rules_map.values()),
                     }
                 },
