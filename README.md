@@ -50,9 +50,13 @@ jobs:
 
 ---
 
-## Need Full KoSIT v1.6.3 Proof or an Instant Root-Cause Fix? (`01.01.2027`)
+## XRechnung abgelehnt? Executed `BR-CO-10` Proof & Single-Error Diagnosis (`01.01.2027`)
 
-This GitHub Action runs **100% locally offline** on your runner (pure Python pre-check, `0` bytes egress). When a CI run flags an error or an ERP customer / tax advisor requests full KoSIT v1.6.3 Schematron proof:
+This GitHub Action runs **100% locally offline** on your runner (pure Python pre-check, `0` bytes egress). Real KoSIT v1.6.3 negative-control check:
+- `cases/06_br_co_10/invalid.xml` (`BT-131 = 199.99` vs `BT-106 = 200.00`) → **`HTTP 406 REJECTED` (`BR-CO-10`)**
+- `cases/06_br_co_10/valid.xml` (`BT-131 = 200.00 == BT-106 = 200.00`) → **`HTTP 200 ACCEPTED` (`0` errors, `0` warnings)**
+
+- **Kein Upload der Originalrechnung nötig:** [19 € Einzelfehler-Diagnose (`BR-CO-10` vorausgefüllt · Endpreis nach § 19 UStG)](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/?code=BR-CO-10&src=oss-br-co-10#diagnose-ohne-rechnung)
 
 - **Free Zero-Storage KoSIT v1.6.3 Browser Auto-Fix (German Server-RAM · up to 6 MB ZUGFeRD PDF / 2 MB XML · `0` disk storage · `26` canonical EN 16931 Auto-Fix rules):** [liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/?src=gh-action)
 - **`19 €` Einzelfehler-Diagnose ohne Rechnungs-Upload** *(Endpreis gemäß § 19 UStG, keine USt.-Ausweisung — submit only the error code/snippet, `0` customer invoice uploaded)*: [liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/#diagnose-ohne-rechnung](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/?src=gh-action#diagnose-ohne-rechnung)
