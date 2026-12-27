@@ -1142,19 +1142,27 @@ def render_step_summary(file_results: list[dict[str, Any]], total_errors: int, t
                 "|---|---|---|---|---|",
             ]
         )
+        first_err_code = ""
         for res in file_results:
             for f in res["findings"]:
                 doc_url = f.get("doc_url") or resolve_rule_doc_url(f["rule_id"], f"{f.get('bt', '')} {f.get('title', '')}")
+                if not first_err_code and f.get("severity") == "ERROR" and f.get("rule_id"):
+                    first_err_code = str(f["rule_id"]).strip()
                 lines.append(
                     f"| `{res['file']}` | [`{f['rule_id']}`]({doc_url}) | `{f['bt']}` | {f['message']} | {f['remediation']} |"
                 )
+        if first_err_code:
+            from urllib.parse import quote
+            diag_url = f"{VALIDATOR_URL}?code={quote(first_err_code, safe='')}#diagnose-ohne-rechnung"
+        else:
+            diag_url = DIAGNOSE_URL
         lines.extend(
             [
                 "",
                 "---",
                 "**Need visual XML/PDF inspection or a 48h root-cause fix before the `01.01.2027` German B2B E-Rechnung deadline?**",
                 f"- Free Zero-Storage KoSIT v1.6.3 Browser Auto-Fix (German Server-RAM, up to 6 MB ZUGFeRD PDF / 2 MB XML) & KoSIT Validator Report (**19 € Endpreis gemäß § 19 UStG**): {KOSIT_REPORT_URL}",
-                f"- 19 € Single-Error Diagnosis without invoice upload (**19 € Endpreis gemäß § 19 UStG**): {DIAGNOSE_URL}",
+                f"- 19 € Single-Error Diagnosis without invoice upload (**19 € Endpreis gemäß § 19 UStG**): {diag_url}",
                 f"- 48h Fix Pack (up to 5 anonymized sample files, CI-Check, 30-day regression check — **390 € Endpreis gemäß § 19 UStG**, Stripe or B2B invoice): {FIX_PACK_URL}",
                 f"- 23 German Error-Fix Guides & 26 EN 16931 Auto-Fix Rules: {RULE_DOCS_URL}",
             ]
