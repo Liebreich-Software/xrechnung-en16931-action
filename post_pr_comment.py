@@ -15,6 +15,7 @@ from typing import Any
 STICKY_MARKER = "<!-- liebreich-xrechnung-en16931-gate -->"
 VALIDATOR_URL = "https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/"
 KOSIT_REPORT_URL = "https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/?src=gh-action#kosit-bridge-title"
+KOSIT_SAMPLE_URL = "https://liebreichsoftware.com/beispiele/kosit-pruefbericht-muster.html?src=gh-action"
 DIAGNOSE_URL = "https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/?src=gh-action#diagnose-ohne-rechnung"
 RULE_DOCS_URL = "https://liebreichsoftware.com/tools/de/xrechnung-fehler/?src=gh-action"
 FIX_PACK_URL = "https://liebreichsoftware.com/de/e-rechnung-48h-fix/?src=gh-action"
@@ -90,7 +91,7 @@ def render_pr_comment(report: dict[str, Any]) -> str:
             diag_url = DIAGNOSE_URL
         lines.extend([
             "**Ready for the `01.01.2027` German B2B E-Rechnung Mandate?**",
-            f"- Free zero-storage KoSIT v1.6.3 Browser Auto-Fix (German Server-RAM · up to 6 MB PDF / 2 MB XML) & KoSIT Report (€19 final, § 19 UStG): [liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/]({KOSIT_REPORT_URL}) · [23 Error Guides]({RULE_DOCS_URL})",
+            f"- Free zero-storage KoSIT v1.6.3 Browser Auto-Fix (German Server-RAM · up to 6 MB PDF / 2 MB XML) & KoSIT Report (€19 final, § 19 UStG): [liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/]({KOSIT_REPORT_URL}) · [Sample signed report]({KOSIT_SAMPLE_URL}) · [23 Error Guides]({RULE_DOCS_URL})",
             f"- Hit a single error and cannot upload the invoice? [19 € Single-Error Diagnosis without invoice upload (§ 19 UStG final price)]({diag_url})",
             f"- Local offline CLI (zero-egress): `npx -y liebreich-mcp-compliance xrechnung-local <invoice.xml|pdf>`",
             f"- Need a rejected ERP export fixed in 48h? [48h Fix Pack — up to 5 anonymized sample files, CI-Check & 30-day regression check, €390 final price (§ 19 UStG, Stripe or B2B invoice)]({FIX_PACK_URL})",

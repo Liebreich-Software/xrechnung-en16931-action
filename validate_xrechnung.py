@@ -35,6 +35,7 @@ CENT = Decimal("0.01")
 
 VALIDATOR_URL = "https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/"
 KOSIT_REPORT_URL = "https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/?src=gh-action#kosit-bridge-title"
+KOSIT_SAMPLE_URL = "https://liebreichsoftware.com/beispiele/kosit-pruefbericht-muster.html?src=gh-action"
 DIAGNOSE_URL = "https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/?src=gh-action#diagnose-ohne-rechnung"
 RULE_DOCS_URL = "https://liebreichsoftware.com/tools/de/xrechnung-fehler/?src=gh-action"
 FIX_PACK_URL = "https://liebreichsoftware.com/de/e-rechnung-48h-fix/?src=gh-action"
@@ -54,6 +55,7 @@ RULE_DOC_URLS: dict[str, str] = {
     "BR-DE-01": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-1-zahlungsbedingungen/",
     "BR-DE-3": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-3/",
     "BR-DE-13": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-13/",
+    "BR-DE-17": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-17/",
     "BR-DE-18": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-18/",
     "BR-DE-21": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/br-de-21/",
     "PEPPOL-EN16931-R008": "https://liebreichsoftware.com/tools/de/xrechnung-fehler/peppol-en16931-r008/",
@@ -1161,7 +1163,7 @@ def render_step_summary(file_results: list[dict[str, Any]], total_errors: int, t
                 "",
                 "---",
                 "**Need visual XML/PDF inspection or a 48h root-cause fix before the `01.01.2027` German B2B E-Rechnung deadline?**",
-                f"- Free Zero-Storage KoSIT v1.6.3 Browser Auto-Fix (German Server-RAM, up to 6 MB ZUGFeRD PDF / 2 MB XML) & KoSIT Validator Report (**19 € Endpreis gemäß § 19 UStG**): {KOSIT_REPORT_URL}",
+                f"- Free Zero-Storage KoSIT v1.6.3 Browser Auto-Fix (German Server-RAM, up to 6 MB ZUGFeRD PDF / 2 MB XML) & KoSIT Validator Report (**19 € Endpreis gemäß § 19 UStG**): {KOSIT_REPORT_URL} · [Sample signed report]({KOSIT_SAMPLE_URL})",
                 f"- 19 € Single-Error Diagnosis without invoice upload (**19 € Endpreis gemäß § 19 UStG**): {diag_url}",
                 f"- 48h Fix Pack (up to 5 anonymized sample files, CI-Check, 30-day regression check — **390 € Endpreis gemäß § 19 UStG**, Stripe or B2B invoice): {FIX_PACK_URL}",
                 f"- 23 German Error-Fix Guides & 26 EN 16931 Auto-Fix Rules: {RULE_DOCS_URL}",
@@ -1252,6 +1254,7 @@ def main(argv: list[str] | None = None) -> int:
     if (fail_on_error and total_errors > 0) or (fail_on_warning and total_warnings > 0):
         print(
             f"Optional KoSIT-Prüfbericht (€19, Steuerbefreiung für Kleinunternehmer gemäß § 19 UStG.): {KOSIT_REPORT_URL} | "
+            f"Sample report: {KOSIT_SAMPLE_URL} | "
             f"48h Fix (€390): {FIX_PACK_URL}",
             file=sys.stderr,
         )
