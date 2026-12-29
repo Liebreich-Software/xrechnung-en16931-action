@@ -1,5 +1,8 @@
 # XRechnung & EN 16931 E-Invoice Validator (GitHub Action)
 
+[![XRechnung 3.0.2 · Liebreich](https://liebreichsoftware.com/api/v1/badge.svg?kind=xrechnung&lang=de)](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/)
+[![EU CRA Art. 14 · Liebreich](https://liebreichsoftware.com/api/v1/badge.svg?kind=cra)](https://liebreichsoftware.com/tools/cra-sbom-check/)
+
 Zero-egress CI/CD validation gate for **XRechnung 3.0** (`3.0.2`, UBL 2.1 & UN/CEFACT CII), **ZUGFeRD 2.3 / Factur-X PDFs**, and **EU EN 16931** electronic invoices — built for the German **E-Rechnung 2027** mandate (`01.01.2027`) with **KoSIT** v1.6.3 validation & fix guides.
 
 *DE:* **XRechnung 3.0**, **ZUGFeRD 2.3**, **EN 16931** & **E-Rechnung 2027** GitHub Action (`0 Byte` Upload, lokale Prüfung auf dem CI-Runner, exakte **0-Cent**-Toleranz für `BR-CO-10`–`17`, `BR-S-08`/`BR-S-09`, optionaler Online-**KoSIT**-Prüfbericht).
