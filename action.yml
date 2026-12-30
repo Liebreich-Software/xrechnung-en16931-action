@@ -120,7 +120,7 @@ runs:
         INPUT_SARIF_PATH: ${{ inputs.sarif-path }}
         INPUT_REPORT_PATH: ${{ inputs.report-path }}
       run: |
-        python3 "${{ github.action_path }}/validate_xrechnung.py"
+        python3 "${GITHUB_ACTION_PATH}/validate_xrechnung.py"
     - name: Report Sanitized Zero-PII Status to Liebreich Release Gate (Optional)
       id: gate
       if: always()
@@ -137,7 +137,7 @@ runs:
         INPUT_REPORT_PATH: ${{ inputs.report-path }}
         INPUT_LOCAL_OUTCOME: ${{ steps.validate.outcome }}
       run: |
-        python3 "${{ github.action_path }}/report_release_gate.py"
+        python3 "${GITHUB_ACTION_PATH}/report_release_gate.py"
     - name: Post Sticky PR Compliance Badge Comment
       if: always() && inputs.comment-on-pr == 'true'
       shell: bash
@@ -146,4 +146,4 @@ runs:
         INPUT_REPORT_PATH: ${{ inputs.report-path }}
         INPUT_GITHUB_TOKEN: ${{ inputs.github-token }}
       run: |
-        python3 "${{ github.action_path }}/post_pr_comment.py"
+        python3 "${GITHUB_ACTION_PATH}/post_pr_comment.py"
