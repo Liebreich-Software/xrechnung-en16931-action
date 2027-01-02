@@ -75,8 +75,8 @@ liebreich xrechnung-local ./invoice.xml
 ```
 
 - **Free Browser-Local Offline Pre-Check (`0` bytes uploaded):** [liebreichsoftware.com/tools/de/xrechnung-zugferd-validator/](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-validator/?src=gh-action)
-- **Free Zero-Storage KoSIT v1.6.3 Browser Auto-Fix (German Server-RAM · up to 6 MB ZUGFeRD PDF / 2 MB XML · `0` disk storage · `26` canonical EN 16931 Auto-Fix rules):** [liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/?src=gh-action)
-- **`23` German Error-Fix Guides (`BR-DE-*`, `BR-CO-*`, `PEPPOL-*`):** [liebreichsoftware.com/tools/de/xrechnung-fehler/](https://liebreichsoftware.com/tools/de/xrechnung-fehler/?src=gh-action)
+- **Free Zero-Storage KoSIT v1.6.3 Browser Auto-Fix (German Server-RAM · up to 6 MB ZUGFeRD PDF / 2 MB XML · `0` disk storage · `26` canonical EN 16931 Auto-Fix rules):** [liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/?lang=en&src=gh-action](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/?lang=en&src=gh-action)
+- **`243` German Error-Fix Guides (`BR-DE-*`, `BR-CO-*`, `PEPPOL-*`):** [liebreichsoftware.com/tools/de/xrechnung-fehler/](https://liebreichsoftware.com/tools/de/xrechnung-fehler/?src=gh-action)
 
 ---
 
