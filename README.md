@@ -165,3 +165,5 @@ Evaluating this repository for enterprise procurement, CISO review, or agency/ER
 - **Security Policy & Direct Support:** [SECURITY.md](SECURITY.md) · `support@liebreichsoftware.com` · [liebreichsoftware.com/security.html](https://liebreichsoftware.com/security.html)
 
 © 2027 Liebreich Software · Technical compliance engineering (no legal or tax advice, § 2 RDG; direct EUR prices final per § 19 UStG).
+
+- **Empirical KoSIT v1.6.3 Validator Benchmark Study (`XPTY0004` & Blindspots, DE):** [liebreichsoftware.com/studien/kosit-xrechnung-2027-validator-benchmark/](https://liebreichsoftware.com/studien/kosit-xrechnung-2027-validator-benchmark/)
