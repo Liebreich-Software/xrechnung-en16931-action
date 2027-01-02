@@ -152,3 +152,16 @@ Validation always stays **100% local on your runner** (`0` network calls by defa
   - [Atlassian Connect EOS (`31.01.2027`) Migration Hub](https://liebreichsoftware.com/atlassian-connect-eos-migration/) · [20% DACH Atlassian Solution Partner Hub (Free 1–10u Sandbox)](https://liebreichsoftware.com/de/partner/atlassian/) · [Zero-Egress Trust Center](https://liebreichsoftware.com/trust/) · [DORA Resilience Copilot](https://liebreichsoftware.com/apps/dora-resilience/)
 
 *Technical EN 16931 validation only — not legal or tax advice.*
+---
+
+## Enterprise Security, Zero-Egress Trust Pack & B2B Partner Kit
+
+Evaluating this repository for enterprise procurement, CISO review, or agency/ERP integration? Download our primary-source verification pack in one click:
+
+- **1-Page Zero-Egress Security & GDPR AVV (PDF):** [liebreich-zero-egress-security-avv-2027.pdf](https://liebreichsoftware.com/assets/docs/liebreich-zero-egress-security-avv-2027.pdf)
+- **2-Page Enterprise CAIQ-Lite v4.0.3 (PDF):** [liebreich-enterprise-caiq-lite-2027.pdf](https://liebreichsoftware.com/assets/docs/liebreich-enterprise-caiq-lite-2027.pdf)
+- **CycloneDX 1.5 SBOM Index — 40 Artifacts (JSON):** [liebreich-sbom-index-2027.json](https://liebreichsoftware.com/assets/docs/liebreich-sbom-index-2027.json)
+- **1-Page B2B2B Agency, ERP & Sovereign KYB Partner Kit (PDF):** [liebreich-b2b2b-agency-api-partner-kit-2027.pdf](https://liebreichsoftware.com/assets/docs/liebreich-b2b2b-agency-api-partner-kit-2027.pdf)
+- **Security Policy & Direct Support:** [SECURITY.md](SECURITY.md) · `support@liebreichsoftware.com` · [liebreichsoftware.com/security.html](https://liebreichsoftware.com/security.html)
+
+© 2027 Liebreich Software · Technical compliance engineering (no legal or tax advice, § 2 RDG; direct EUR prices final per § 19 UStG).
